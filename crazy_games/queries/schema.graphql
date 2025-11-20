@@ -116,9 +116,15 @@ type MyUserData {
     me: User
 }
 
+type TokenResponse {
+    expiresIn: Int!
+    token: String!
+}
+
 type Query {
     me: User
     UserData(input: ClusterInput): MyUserData
+    userToken(gameId: String!, iframeUrl: String): TokenResponse!
 }
 
 type RecordActivityResponse {

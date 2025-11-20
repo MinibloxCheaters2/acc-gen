@@ -1,0 +1,7 @@
+query UserToken($gameId: String!, $iframeUrl: String) {
+    userToken(gameId: $gameId, iframeUrl: $iframeUrl) {
+        token
+        expiresIn
+        __typename
+    }
+}
