@@ -1,0 +1,5 @@
+mutation SendEmailVerification($input: SendEmailVerificationInput!) {
+    sendEmailVerification(input: $input) {
+        sendEmailVerification
+    }
+}

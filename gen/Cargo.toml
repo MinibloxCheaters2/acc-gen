@@ -1,0 +1,12 @@
+[package]
+name = "gen"
+version = "0.1.0"
+edition = "2024"
+default-run = "gen"
+
+[dependencies]
+
+common = { workspace = true, features = ["logging"] }
+miniblox = { path = "../miniblox" }
+tokio.workspace = true
+colored = "3"

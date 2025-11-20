@@ -1,0 +1,6 @@
+mutation RecordActivity {
+    recordActivity {
+        success
+        __typename
+    }
+}

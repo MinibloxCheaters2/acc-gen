@@ -1,0 +1,132 @@
+
+input SendEmailVerificationInput {
+    redirectUrl: String!
+}
+
+type SendEmailVerificationResponse {
+    sendEmailVerification: Boolean!
+}
+
+type UserData {
+    avatar: String
+    birthday: String
+    country: String
+    countryCode: String
+    cover: String
+    gender: String
+}
+
+input ClusterInput {
+    device: String
+}
+
+type PublicPrivacyPreferences {
+    enableLeaderboards: Boolean!
+}
+
+type NotificationPreferences {
+    achievementsLeaderboards: Boolean!
+    eventsCompetitions: Boolean!
+    friendRequests: Boolean!
+    gameUpdatesRecommendations: Boolean!
+    informationalNotifications: Boolean!
+    interactiveNotifications: Boolean!
+    platformUpdates: Boolean!
+    pushNotifications: Boolean!
+}
+
+type PrivacyPreferences {
+    enableLeaderboards: Boolean!
+    friendsCanSendGameInvites: Boolean!
+    liveActivityPublicForFriends: Boolean!
+    profileVisibleForAnyone: Boolean!
+    receiveFriendRequests: Boolean!
+}
+
+type Strike {
+    strikeEndDate: String!
+    isStriked: Boolean!
+}
+
+type IapTransaction {
+    # idk if this is actually a string
+    transactionId: String!
+    # probably is or something idk
+    amount: Float!
+    gameSlug: String!
+}
+
+type Settings {
+    privacyPreferences: PrivacyPreferences!
+    notificationPreferences: NotificationPreferences!
+}
+
+type VideoSize {
+    # TODO: double or float?
+    width: Int!
+    height: Int!
+    # TODO: double or float?
+    location: String!
+}
+
+type Video {
+    # TODO: idk if this is right
+    original: Boolean!
+    sizes: [VideoSize!]!
+}
+
+type Game {
+    id: String!
+    name: String!
+    slug: String!
+    # TODO: validate pretty much every type here LOL
+    cover: String!
+    covers: [String!]!
+    videos: [Video!]!
+
+    playedTime: Int!
+    status: String!
+    iosFriendly: Boolean!
+    androidFriendly: Boolean!
+    mobileFriendly: Boolean!
+    gameThumbLabels: [String!]!
+}
+
+type User {
+    # TODO: what is this actually
+    cluster(input: ClusterInput!): String
+    id: String
+    privacy: PublicPrivacyPreferences
+    profile: UserData
+    # nullable
+    strike: Strike
+    # TODO: what type is this actually?
+    unsyncedIapTransactions: [IapTransaction]!
+    username: String!
+    settings: Settings!
+    recentGames: [Game]!
+    favouriteGames: [Game]!
+}
+
+input UpdateUserInput {
+    countryCode: String
+}
+
+type MyUserData {
+    me: User
+}
+
+type Query {
+    me: User
+    UserData(input: ClusterInput): MyUserData
+}
+
+type RecordActivityResponse {
+    success: Boolean!
+}
+
+type Mutation {
+    sendEmailVerification(input: SendEmailVerificationInput!): SendEmailVerificationResponse
+    updateUser(input: UpdateUserInput): User
+    recordActivity: RecordActivityResponse
+}

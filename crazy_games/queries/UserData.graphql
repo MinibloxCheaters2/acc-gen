@@ -1,0 +1,78 @@
+query UserData($input: ClusterInput!) {
+    me {
+        id
+        strike {
+            strikeEndDate
+            isStriked
+            __typename
+        }
+        profile {
+            cover
+            avatar
+            country
+            countryCode
+            birthday
+            gender
+            __typename
+        }
+        username
+        unsyncedIapTransactions {
+            transactionId
+            amount
+            gameSlug
+            __typename
+        }
+        privacy {
+            enableLeaderboards
+            __typename
+        }
+        settings {
+            privacyPreferences {
+                profileVisibleForAnyone
+                friendsCanSendGameInvites
+                receiveFriendRequests
+                liveActivityPublicForFriends
+                enableLeaderboards
+                __typename
+            }
+            notificationPreferences {
+                gameUpdatesRecommendations
+                friendRequests
+                eventsCompetitions
+                achievementsLeaderboards
+                platformUpdates
+                pushNotifications
+                interactiveNotifications
+                informationalNotifications
+                __typename
+            }
+            __typename
+        }
+        cluster(input: $input)
+        recentGames {
+            id
+            name
+            slug
+            cover
+            covers
+            videos {
+                original
+                sizes {
+                    width
+                    height
+                    location
+                    __typename
+                }
+                __typename
+            }
+            playedTime
+            status
+            iosFriendly
+            androidFriendly
+            mobileFriendly
+            gameThumbLabels
+            __typename
+        }
+        __typename
+    }
+}

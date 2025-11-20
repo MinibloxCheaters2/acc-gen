@@ -1,0 +1,14 @@
+[package]
+name = "common"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+log = { version = "0.4", features = ["std"], optional = true }
+simplelog = { version = "0.12", features = ["ansi_term"], optional = true }
+time = { version = "0.3", optional = true }
+reqwest = {workspace = true, optional = true}
+
+[features]
+reqwest_util = ["reqwest"]
+logging = ["log", "simplelog", "time"]

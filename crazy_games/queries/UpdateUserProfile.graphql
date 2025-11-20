@@ -1,0 +1,13 @@
+mutation UpdateUserProfile($input: UpdateUserInput!) {
+    updateUser(input: $input) {
+        id
+        profile {
+            countryCode
+            country
+            gender
+            birthday
+            __typename
+        }
+        __typename
+    }
+}
