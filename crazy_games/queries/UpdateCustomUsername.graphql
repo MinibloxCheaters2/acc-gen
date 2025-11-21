@@ -1,0 +1,7 @@
+mutation UpdateCustomUsername($input: UpdateCustomUsernameInput!) {
+	updateCustomUsername(input: $input) {
+		id
+		username
+		__typename
+	}
+}

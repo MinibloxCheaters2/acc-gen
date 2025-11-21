@@ -7,3 +7,4 @@ edition = "2024"
 reqwest.workspace = true
 tokio.workspace = true
 common = { path = "../common" }
+crazy_games = { path = "../crazy_games" }

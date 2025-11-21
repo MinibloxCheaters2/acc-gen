@@ -2,9 +2,11 @@
 name = "crazy_games"
 version = "0.1.0"
 edition = "2024"
+include = ["queries"]
 
 [dependencies]
-cynic = { version = "3", features = ["http-reqwest"]}
+graphql_client = "0.14"
 reqwest.workspace = true
+serde.workspace = true
 
 common = { path = "../common", features = ["reqwest_util"] }

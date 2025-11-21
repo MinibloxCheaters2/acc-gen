@@ -1,39 +1,49 @@
 mod constants;
 mod headers;
+mod queries;
 
 use crate::headers::{get_browser_headers, get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
-use cynic::http::ReqwestExt;
 use reqwest::header::HeaderMap;
 use reqwest::{Client, Url};
 use std::collections::HashMap;
+use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
+use graphql_client::GraphQLQuery;
+use serde::{Deserialize, Serialize};
+use crate::queries::update_user_profile::{UpdateUserInput};
+use crate::queries::{send_email_verification, update_user_profile, user_data, SendEmailVerification, UpdateUserProfile, UserData};
+use crate::queries::send_email_verification::SendEmailVerificationInput;
+use crate::queries::user_data::ClusterInput;
+use crate::constants::{KEY,CLIENT_TYPE};
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
 	pub id_token: String,
 	pub refresh_token: String,
 	pub id_token_expires_at: i64,
 }
+
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Account {
 	pub email: String,
 	pub password: String,
 	pub tokens: AccountTokens,
 }
 
-const PLACEHOLDER: &str = "nig";
+impl Display for Account {
+	fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+		Ok(f.write_str(format!("{}:{}", self.email, self.password).as_str())?)
+	}
+}
 
 static HEADERS: OnceLock<HeaderMap> = OnceLock::new();
 static CLIENT: OnceLock<Client> = OnceLock::new();
 
-const KEY: &str = "AIzaSyAkBGn9sKEUBSMQ9CTFyHHxXas0tdcpts8";
-const CLIENT_VERSION: &str = "Chrome/JsCore/11.10.0/FirebaseCore-web";
-
-const FIREBASE_GMPID: &str = "1:492838575572:web:423b0be4b4dabba02d0a41";
-const LOCALE: &str = "en";
-const CLIENT_TYPE: &str = "CLIENT_TYPE_WEB";
+const GQL_ENDPOINT: &str = "https://userportal.crazygames.com/en_US/graph";
 
 fn url_with_key_param(mut u: Url) -> Url {
-	u.query_pairs_mut().append_pair("key", "");
+	u.query_pairs_mut().append_pair("key", KEY);
 	u
 }
 
@@ -41,7 +51,30 @@ fn u(u: &str) -> Url {
 	url_with_key_param(Url::parse(u).expect(format!("Invalid URL: {}", u).as_str()))
 }
 
-pub async fn generate(username: String, password: String) -> Account {
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[derive(Deserialize)]
+pub struct AccountsSignUpRequest {
+	client_type: String,
+	email: String,
+	password: String,
+	return_secure_token: bool
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignUpResponse {
+	kind: String,
+	id_token: String,
+	email: String,
+	refresh_token: String,
+	expires_in: String,
+	local_id: String
+}
+
+pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
+	let username = &uname.to_string();
+	let password = &p.to_string();
 	let headers = HEADERS.get_or_init(|| {
 		HeaderMapBuilder::new()
 			.extend(get_browser_headers())
@@ -60,9 +93,9 @@ pub async fn generate(username: String, password: String) -> Account {
 			.expect("Failed to build client for crazy games generator")
 	});
 
-	let email = "miniblox-acc-gen-new@gmail.com";
+	let email = "miniblox-acc-gen-new+1@gmail.com";
 
-	let r = client
+	client
 		.post(u(
 			"https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri",
 		))
@@ -76,19 +109,71 @@ pub async fn generate(username: String, password: String) -> Account {
 			format!("Failed to create auth URI for {}", username)
 				.as_str()
 				.into(),
-		)
-		.json()
+		);
+
+	let res = client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:signUp"))
+		.json(&AccountsSignUpRequest {
+			return_secure_token: true,
+			client_type: CLIENT_TYPE.into(),
+			email: email.into(),
+			password: password.clone()
+		})
+		.send()
 		.await
-		.expect("Server responded with non-valid JSON");
+		.expect(format!("Failed to sign up account for {}", username).as_str())
+		.json::<SignUpResponse>()
+		.await
+		.expect(format!("Failed to parse JSON response for {}", username).as_str());
+
+	client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
+		.json(&HashMap::from([
+			("idToken", &res.id_token)
+		]))
+		.send()
+		.await
+		.expect(format!("Failed to send lookup account response for {}", username).as_str());
+
+	client.post(GQL_ENDPOINT)
+		.json(&UserData::build_query(user_data::Variables {
+			input: ClusterInput {
+				device: "desktop".into()
+			}
+		}))
+		.send()
+		.await
+		.expect(format!("Failed setting country code to US for {}", username).as_str());
+
+	client.post(GQL_ENDPOINT)
+		.json(&UpdateUserProfile::build_query(update_user_profile::Variables {
+			input: UpdateUserInput {
+				country_code: Some("US".into()),
+				birthday: None,
+				gender: None
+			}
+		}))
+		.send()
+		.await
+		.expect(format!("Failed setting country code to US for {}", username).as_str());
+
+
+	client.post(GQL_ENDPOINT)
+		.json(&SendEmailVerification::build_query(send_email_verification::Variables {
+			input: SendEmailVerificationInput {
+				redirect_url: "https://www.crazygames.com/?crazyOriginLogic=verifyEmail".into()
+			}
+		}))
+		.send()
+		.await
+		.expect(format!("Failed setting country code to US for {}", username).as_str());
 
 	// TODO: actually generate account
 
 	Account {
-		email: PLACEHOLDER.into(),
-		password: PLACEHOLDER.into(),
+		email: email.into(),
+		password: password.clone(),
 		tokens: AccountTokens {
-			refresh_token: PLACEHOLDER.into(),
-			id_token: PLACEHOLDER.into(),
+			refresh_token: res.refresh_token,
+			id_token: res.id_token,
 			id_token_expires_at: 1,
 		},
 	}

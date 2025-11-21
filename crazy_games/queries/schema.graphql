@@ -17,7 +17,7 @@ type UserData {
 }
 
 input ClusterInput {
-    device: String
+    device: String!
 }
 
 type PublicPrivacyPreferences {
@@ -110,6 +110,8 @@ type User {
 
 input UpdateUserInput {
     countryCode: String
+	gender: String
+	birthday: String
 }
 
 type MyUserData {
@@ -119,6 +121,16 @@ type MyUserData {
 type TokenResponse {
     expiresIn: Int!
     token: String!
+}
+
+input UpdateUsernameInput {
+	adjective: String!
+	noun: String!
+	rnd: String!
+}
+
+input UpdateCustomUsernameInput {
+	username: String!
 }
 
 type Query {
@@ -132,7 +144,9 @@ type RecordActivityResponse {
 }
 
 type Mutation {
-    sendEmailVerification(input: SendEmailVerificationInput!): SendEmailVerificationResponse
-    updateUser(input: UpdateUserInput): User
-    recordActivity: RecordActivityResponse
+    sendEmailVerification(input: SendEmailVerificationInput!): SendEmailVerificationResponse!
+    updateUser(input: UpdateUserInput): User!
+    recordActivity: RecordActivityResponse!
+	updateUsername(input: UpdateUsernameInput!): User!
+	updateCustomUsername(input: UpdateCustomUsernameInput!): User!
 }
