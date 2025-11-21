@@ -55,8 +55,8 @@ pub async fn create(
 	println!("Generated crazy games account: {acc}");
 
 	let cl = Client::builder()
-		.danger_accept_invalid_certs(true)
-		.proxy(reqwest::Proxy::https("https://localhost:8080").unwrap())
+		// .danger_accept_invalid_certs(true)
+		// .proxy(Proxy::https("https://localhost:8080").unwrap())
 		.build()
 		.expect("Failed to build client");
 

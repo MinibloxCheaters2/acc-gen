@@ -97,7 +97,8 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
 		Client::builder()
-			.proxy(Proxy::https("https://localhost:8080").unwrap())
+			// .proxy(Proxy::https("https://localhost:8080").unwrap())
+			// .danger_accept_invalid_certs(true)
 			.default_headers(headers.clone())
 			.build()
 			.expect("Failed to build client for crazy games generator")
@@ -131,8 +132,8 @@ pub async fn generate(
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
 		Client::builder()
-			.proxy(Proxy::https("https://localhost:8080").unwrap())
-			.danger_accept_invalid_certs(true)
+			// .proxy(Proxy::https("https://localhost:8080").unwrap())
+			// .danger_accept_invalid_certs(true)
 			.default_headers(headers.clone())
 			.build()
 			.expect("Failed to build client for crazy games generator")

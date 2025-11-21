@@ -1,4 +1,5 @@
 mod password;
+
 use std::time::Duration;
 use colored::Colorize;
 use rand::{rng, Rng};
@@ -88,7 +89,6 @@ async fn run() {
 		info!("Failed to generate account.");
 	}
 }
-
 #[tokio::main]
 async fn main() {
 	let cfg = ConfigBuilder::new()

@@ -76,9 +76,9 @@ impl ConfigBuilder {
 			.add_source(File::with_name("config.local").required(false))
 			// Correct method names in config 0.14
 			.add_source(
-				Environment::with_prefix("MYAPP")
-					.separator("__")          // MYAPP__server__host
-					.prefix_separator("__"), // allows MYAPP__server__host (old ignore_prefix behavior)
+				Environment::with_prefix("CFG")
+					.separator("__")
+					.prefix_separator("__"),
 			);
 
 		self
