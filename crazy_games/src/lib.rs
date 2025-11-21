@@ -5,14 +5,14 @@ mod queries;
 use crate::headers::{get_browser_headers, get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
 use reqwest::header::HeaderMap;
-use reqwest::{Client, Url};
+use reqwest::{Client, Proxy, Url};
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
 use crate::queries::update_user_profile::{UpdateUserInput};
-use crate::queries::{send_email_verification, update_user_profile, user_data, SendEmailVerification, UpdateUserProfile, UserData};
+use crate::queries::{send_email_verification, update_user_profile, user_data, user_token, SendEmailVerification, UpdateUserProfile, UserData, UserToken};
 use crate::queries::send_email_verification::SendEmailVerificationInput;
 use crate::queries::user_data::ClusterInput;
 use crate::constants::{KEY,CLIENT_TYPE};
@@ -72,9 +72,8 @@ pub struct SignUpResponse {
 	local_id: String
 }
 
-pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
-	let username = &uname.to_string();
-	let password = &p.to_string();
+pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Option<String>)
+	-> user_token::ResponseData {
 	let headers = HEADERS.get_or_init(|| {
 		HeaderMapBuilder::new()
 			.extend(get_browser_headers())
@@ -88,12 +87,54 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
 		Client::builder()
+			.proxy(Proxy::https("https://localhost:8080").unwrap())
 			.default_headers(headers.clone())
 			.build()
 			.expect("Failed to build client for crazy games generator")
 	});
 
-	let email = "miniblox-acc-gen-new+1@gmail.com";
+	let j = &UserToken::build_query(user_token::Variables {
+		game_id,
+		iframe_url
+	});
+	client.post(GQL_ENDPOINT)
+		.header("Authorization", format!("Bearer {}", id_token))
+		.json(j)
+		.send()
+		.await
+		.expect("Failed sending GraphQL request to get user token")
+		.json::<user_token::ResponseData>()
+		.await
+		.expect("Failed to parse GraphQL response to get user token")
+}
+
+pub async fn generate(
+	uname: String,
+	eml: String,
+	p: String
+) -> Account {
+	let username = &uname;
+	let password = &p;
+	let email = &eml;
+	let headers = HEADERS.get_or_init(|| {
+		HeaderMapBuilder::new()
+			.extend(get_browser_headers())
+			.add_static("cache-control", "no-cache")
+			.add_static("pragma", "no-cache")
+			.add_static("content-type", "application/json")
+			.extend(get_firebase_headers())
+			.clone()
+			.build()
+	});
+	// TODO: use temp mail API so we can do email verifications like before
+	let client = CLIENT.get_or_init(|| {
+		Client::builder()
+			.proxy(Proxy::https("https://localhost:8080").unwrap())
+			.danger_accept_invalid_certs(true)
+			.default_headers(headers.clone())
+			.build()
+			.expect("Failed to build client for crazy games generator")
+	});
 
 	client
 		.post(u(
@@ -101,7 +142,7 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 		))
 		.json(&HashMap::from([
 			("continueUri", "https://crazygames.com/"),
-			("identifier", email),
+			("identifier", email.as_str()),
 		]))
 		.send()
 		.await
@@ -115,7 +156,7 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 		.json(&AccountsSignUpRequest {
 			return_secure_token: true,
 			client_type: CLIENT_TYPE.into(),
-			email: email.into(),
+			email: email.clone().into(),
 			password: password.clone()
 		})
 		.send()
@@ -124,6 +165,8 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 		.json::<SignUpResponse>()
 		.await
 		.expect(format!("Failed to parse JSON response for {}", username).as_str());
+
+	let bearer_auth = format!("Bearer {}", res.id_token);
 
 	client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
 		.json(&HashMap::from([
@@ -134,6 +177,7 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 		.expect(format!("Failed to send lookup account response for {}", username).as_str());
 
 	client.post(GQL_ENDPOINT)
+		.header("Authorization", &bearer_auth)
 		.json(&UserData::build_query(user_data::Variables {
 			input: ClusterInput {
 				device: "desktop".into()
@@ -144,6 +188,7 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 		.expect(format!("Failed setting country code to US for {}", username).as_str());
 
 	client.post(GQL_ENDPOINT)
+		.header("Authorization", &bearer_auth)
 		.json(&UpdateUserProfile::build_query(update_user_profile::Variables {
 			input: UpdateUserInput {
 				country_code: Some("US".into()),
@@ -157,6 +202,7 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 
 
 	client.post(GQL_ENDPOINT)
+		.header("Authorization", &bearer_auth)
 		.json(&SendEmailVerification::build_query(send_email_verification::Variables {
 			input: SendEmailVerificationInput {
 				redirect_url: "https://www.crazygames.com/?crazyOriginLogic=verifyEmail".into()
@@ -169,7 +215,7 @@ pub async fn generate<U: ToString, P: ToString>(uname: &U, p: &P) -> Account {
 	// TODO: actually generate account
 
 	Account {
-		email: email.into(),
+		email: email.clone(),
 		password: password.clone(),
 		tokens: AccountTokens {
 			refresh_token: res.refresh_token,

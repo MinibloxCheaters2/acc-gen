@@ -1,0 +1,21 @@
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "cppdbg",
+			"request": "launch",
+			"name": "Debug (Generator)",
+			"program": "${workspaceRoot}/target/debug/gen",
+			"args": [],
+			"cwd": "${workspaceRoot}"
+		},
+		{
+			"type": "cppdbg",
+			"request": "launch",
+			"name": "Debug (API Server)",
+			"program": "${workspaceRoot}/target/debug/api_server",
+			"args": [],
+			"cwd": "${workspaceRoot}"
+		}
+	]
+}

@@ -1,7 +1,9 @@
 //! # Miniblox
 //! This handles generation / creation of Miniblox accounts.
 
-use crazy_games::generate;
+use reqwest::Client;
+use crazy_games::{generate, get_user_token};
+use serde::{Deserialize, Serialize};
 
 /// a Miniblox account.
 pub struct Account {
@@ -11,8 +13,72 @@ pub struct Account {
 	pub session: String,
 }
 
-pub async fn create(name: String) -> Result<Account, ()> {
-	let acc = generate(&name, &"a671337!").await;
+pub struct CrazyGamesCreationOptions {
+	pub name: String,
+	pub email: String,
+	pub password: String
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SignupBody {
+	username: String,
+	r#type: String,
+	token: String,
+	password: String,
+	invite_code: Option<String>,
+	nonce: String,
+	ctree: String
+}
+
+#[derive(Deserialize)]
+struct R {
+	session: String
+}
+
+const MINIBLOX_GAME_ID: &str = "22556";
+const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
+
+pub async fn create<'a>(
+	name: String,
+	options: CrazyGamesCreationOptions
+) -> Result<Account, ()> {
+	let opt = &options;
+	let acc = &generate(opt.name.clone(), opt.email.clone(), opt.password.clone()).await;
+	let token = get_user_token(
+		acc.tokens.id_token.clone(),
+		MINIBLOX_GAME_ID.into(),
+		Some(MINIBLOX_IFRAME_URL.into())
+	).await;
 	println!("Generated crazy games account: {acc}");
-	todo!("I'm lazy, {name} lol")
+
+	let cl = Client::builder().build().expect("Failed to build client");
+
+	let res = cl.post("https://session.coolmathblox.ca/accounts/signup")
+		.json(&SignupBody {
+			username: name.clone(),
+			r#type: "crazygames".into(),
+			token: token.user_token.token,
+			password: "".into(),
+			ctree: "when validate FingerprintJS fingerprint hash???".into(),
+			invite_code: None,
+			nonce: "0".into()
+		})
+		.send()
+		.await
+		.expect("Failed to send request to sign up using crazy games token");
+
+	if res.status().is_success() {
+		let json = res.json::<R>().await.expect("Failed to read signup response JSON");
+
+		Ok(Account {
+			name,
+			session: json.session,
+		})
+	} else {
+		Err(())
+	}
+	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.
+
+
 }
