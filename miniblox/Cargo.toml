@@ -6,6 +6,6 @@ edition = "2024"
 [dependencies]
 reqwest.workspace = true
 tokio.workspace = true
-common = { path = "../common", features = ["reqwest_util"] }
+common = { workspace = true, features = ["reqwest_util"] }
 crazy_games = { path = "../crazy_games" }
 serde = { version = "1.0.228", features = ["derive"] }
