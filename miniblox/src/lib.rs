@@ -39,10 +39,11 @@ struct R {
 const MINIBLOX_GAME_ID: &str = "22556";
 const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
 
-pub async fn create<'a>(
+pub async fn create(
 	name: String,
 	options: CrazyGamesCreationOptions
 ) -> Result<Account, ()> {
+	println!("Creating account {name}:");
 	let opt = &options;
 	let acc = &generate(opt.name.clone(), opt.email.clone(), opt.password.clone()).await;
 	let token = get_user_token(
@@ -76,6 +77,7 @@ pub async fn create<'a>(
 			session: json.session,
 		})
 	} else {
+		println!("error: {} {}", res.status(), res.text().await.unwrap());
 		Err(())
 	}
 	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.

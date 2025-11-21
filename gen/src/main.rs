@@ -22,7 +22,7 @@ impl Configurable for GeneratorConfig {
 	}
 	fn default() -> Self {
 		Self {
-			interval: Duration::from_secs(1)
+			interval: Duration::from_secs(5)
 		}
 	}
 }
@@ -76,13 +76,17 @@ fn format_random(input: &str) -> String {
 }
 
 async fn run() {
-	let r = format_random("MinibloxAccountGen.R$4");
-	let acc = create(r.into(), CrazyGamesCreationOptions {
+	let r = format_random("Vector.R$4");
+	let acc = create(r, CrazyGamesCreationOptions {
 		name: format_random("AccountGenerator.R$4"),
 		email: format_random("miniblox-acc-gen-new+R$67@gmail.com"),
 		password: generate_password(None).into()
-	}).await.expect("Failed to make Miniblox account");
-	info!("{} ({}) generated.", acc.session, acc.name);
+	}).await;
+	if let Ok(a) = acc {
+		info!("{} ({}) generated.", a.session, a.name);
+	} else {
+		info!("Failed to generate account.");
+	}
 }
 
 #[tokio::main]
