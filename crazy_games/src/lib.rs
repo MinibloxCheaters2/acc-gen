@@ -72,9 +72,13 @@ pub struct SignUpResponse {
 	local_id: String
 }
 
-pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Option<String>)
-	-> user_token::ResponseData {
-	let headers = HEADERS.get_or_init(|| {
+#[derive(Debug, Serialize, Deserialize)]
+pub struct IThoughtGraphQLClientWouldDoThisForMeButItDoesNot<T> {
+	data: T
+}
+
+fn get_headers<'a>() -> &'a HeaderMap {
+	HEADERS.get_or_init(|| {
 		HeaderMapBuilder::new()
 			.extend(get_browser_headers())
 			.add_static("cache-control", "no-cache")
@@ -83,7 +87,12 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 			.extend(get_firebase_headers())
 			.clone()
 			.build()
-	});
+	})
+}
+
+pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Option<String>)
+	-> user_token::ResponseData {
+	let headers = get_headers();
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
 		Client::builder()
@@ -103,9 +112,10 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 		.send()
 		.await
 		.expect("Failed sending GraphQL request to get user token")
-		.json::<user_token::ResponseData>()
+		.json::<IThoughtGraphQLClientWouldDoThisForMeButItDoesNot<user_token::ResponseData>>()
 		.await
 		.expect("Failed to parse GraphQL response to get user token")
+		.data
 }
 
 pub async fn generate(
@@ -116,16 +126,7 @@ pub async fn generate(
 	let username = &uname;
 	let password = &p;
 	let email = &eml;
-	let headers = HEADERS.get_or_init(|| {
-		HeaderMapBuilder::new()
-			.extend(get_browser_headers())
-			.add_static("cache-control", "no-cache")
-			.add_static("pragma", "no-cache")
-			.add_static("content-type", "application/json")
-			.extend(get_firebase_headers())
-			.clone()
-			.build()
-	});
+	let headers = get_headers();
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
 		Client::builder()
@@ -211,8 +212,6 @@ pub async fn generate(
 		.send()
 		.await
 		.expect(format!("Failed setting country code to US for {}", username).as_str());
-
-	// TODO: actually generate account
 
 	Account {
 		email: email.clone(),
