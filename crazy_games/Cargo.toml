@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-cynic = { version = "3", features = ["reqwest"]}
+cynic = { version = "3", features = ["http-reqwest"]}
 reqwest.workspace = true
 
 common = { path = "../common", features = ["reqwest_util"] }
