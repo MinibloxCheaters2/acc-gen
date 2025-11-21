@@ -2,7 +2,7 @@ mod constants;
 mod headers;
 mod queries;
 
-use crate::headers::{get_browser_headers, get_firebase_headers};
+use crate::headers::{get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
 use reqwest::header::HeaderMap;
 use reqwest::{Client, Proxy, Url};
@@ -11,6 +11,7 @@ use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
+use common::headers::get_browser_headers;
 use crate::queries::update_user_profile::{UpdateUserInput};
 use crate::queries::{send_email_verification, update_user_profile, user_data, user_token, SendEmailVerification, UpdateUserProfile, UserData, UserToken};
 use crate::queries::send_email_verification::SendEmailVerificationInput;

@@ -4,6 +4,7 @@
 use reqwest::Client;
 use crazy_games::{generate, get_user_token};
 use serde::{Deserialize, Serialize};
+use common::headers::get_browser_headers;
 
 /// a Miniblox account.
 pub struct Account {
@@ -53,17 +54,22 @@ pub async fn create(
 	).await;
 	println!("Generated crazy games account: {acc}");
 
-	let cl = Client::builder().build().expect("Failed to build client");
+	let cl = Client::builder()
+		.danger_accept_invalid_certs(true)
+		.proxy(reqwest::Proxy::https("https://localhost:8080").unwrap())
+		.build()
+		.expect("Failed to build client");
 
 	let res = cl.post("https://session.coolmathblox.ca/accounts/signup")
+		.headers(get_browser_headers())
 		.json(&SignupBody {
 			username: name.clone(),
 			r#type: "crazygames".into(),
 			token: token.user_token.token,
 			password: "".into(),
-			ctree: "when validate FingerprintJS fingerprint hash???".into(),
+			ctree: "0.7".into(),
 			invite_code: None,
-			nonce: "0".into()
+			nonce: "eee6eee6ee66e".into()
 		})
 		.send()
 		.await

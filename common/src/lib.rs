@@ -2,6 +2,8 @@
 
 #[cfg(feature = "reqwest_util")]
 pub mod header_builder;
+#[cfg(feature = "reqwest_util")]
+pub mod headers;
 #[cfg(feature = "logging")]
 pub mod logging;
 
