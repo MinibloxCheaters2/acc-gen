@@ -7,5 +7,8 @@ pub mod headers;
 #[cfg(feature = "logging")]
 pub mod logging;
 
-#[cfg(feature = "config")]
-pub mod config;
+#[cfg(feature = "password")]
+pub mod password;
+
+#[cfg(feature = "format_random")]
+pub mod format_random;

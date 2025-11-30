@@ -17,7 +17,7 @@ pub struct PasswordConfig {
 impl Default for PasswordConfig {
 	fn default() -> Self {
 		Self {
-			length: 12,                    // Stronger default than 6!
+			length: 12, // Stronger default than 6!
 			include_symbols: true,
 		}
 	}
@@ -30,6 +30,7 @@ impl Default for PasswordConfig {
 /// - Optional symbols
 ///
 /// # Panics
+///
 /// Panics if length < 6 (or technically < 2, since we need at least one letter + one number)
 pub fn generate_password(config: impl Into<Option<PasswordConfig>>) -> String {
 	let config = config.into().unwrap_or_default();

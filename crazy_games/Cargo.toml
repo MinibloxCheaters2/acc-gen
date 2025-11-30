@@ -9,4 +9,4 @@ graphql_client = "0.14"
 reqwest.workspace = true
 serde.workspace = true
 
-common = { workspace = true, features = ["reqwest_util", "cfg"] }
+common = { workspace = true, features = ["reqwest_util"] }

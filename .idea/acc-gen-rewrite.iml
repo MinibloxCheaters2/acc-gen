@@ -10,6 +10,7 @@
       <sourceFolder url="file://$MODULE_DIR$/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/temp_mail/src" isTestSource="false" />
       <sourceFolder url="file://$MODULE_DIR$/proxies/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/config/src" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/crazy_games/target" />
       <excludeFolder url="file://$MODULE_DIR$/target" />
       <excludeFolder url="file://$MODULE_DIR$/temp_mail/target" />

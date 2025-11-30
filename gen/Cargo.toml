@@ -6,9 +6,9 @@ default-run = "gen"
 
 [dependencies]
 
-common = { workspace = true, features = ["logging", "cfg"] }
+common = { workspace = true, features = ["logging"] }
 miniblox = { path = "../miniblox" }
 tokio.workspace = true
 colored = "3"
-serde.workspace = true
-rand = "0.10.0-rc"
+rand.workspace = true
+config = { workspace = true, features = ["miniblox", "gen", "crazy_games"] }

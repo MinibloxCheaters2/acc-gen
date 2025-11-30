@@ -5,7 +5,7 @@ mod queries;
 use crate::headers::{get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
 use reqwest::header::HeaderMap;
-use reqwest::{Client, Proxy, Url};
+use reqwest::{Client, Url};
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;

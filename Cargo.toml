@@ -1,6 +1,6 @@
 [workspace]
 
-members = [ "api_server", "common",
+members = [ "api_server", "common", "config",
     "crazy_games", "gen", "miniblox", "proxies",
     "temp_mail"
 ]
@@ -11,3 +11,5 @@ reqwest = { version = "0", features = ["json"] }
 tokio = { version = "1", features = ["full"] }
 common = { path = "./common" }
 serde = "1"
+config = { path = "./config" }
+rand = "0.10.0-rc"
