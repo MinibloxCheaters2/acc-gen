@@ -1,20 +1,20 @@
-mod password;
-
 use colored::Colorize;
 use common::logging::{info, init_logger};
 use miniblox::{create, CrazyGamesCreationOptions};
 use tokio::signal::ctrl_c;
 use tokio::time::interval;
-use crate::password::{generate_password};
+use common::format_random::format_random;
+use common::password::generate_password;
 use config::{miniblox::USERNAME_FORMAT as MB_FMT, crazy_games::USERNAME_FORMAT as CG_FMT};
-
+use config::crazy_games::{EMAIL_FORMAT, PASSWORD_GEN_CONFIG};
+use config::r#gen::INTERVAL;
 
 async fn run() {
 	let r = format_random(MB_FMT);
 	let acc = create(r, CrazyGamesCreationOptions {
 		name: format_random(CG_FMT),
-		email: format_random("miniblox-acc-gen-new+R$67@gmail.com"),
-		password: generate_password(None).into()
+		email: format_random(EMAIL_FORMAT),
+		password: generate_password(PASSWORD_GEN_CONFIG).into()
 	}).await;
 	if let Ok(a) = acc {
 		info!("{} ({}) generated.", a.session, a.name);
@@ -31,7 +31,7 @@ async fn main() {
 		"Miniblox".custom_color((96, 69, 160)).bold(),
 		"generator".green().bold()
 	);
-	let mut int = interval(gen_config.interval);
+	let mut int = interval(INTERVAL);
 	loop {
 		tokio::select! {
 			_ = int.tick() => { run().await; }

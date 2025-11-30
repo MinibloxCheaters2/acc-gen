@@ -13,7 +13,11 @@ pub mod miniblox {
 pub mod crazy_games {
 	use common::password::PasswordConfig;
 
+	/// The format of the username we will register our accounts with,
+	/// `R$n` will be replaced with a random string with the length of `n`.
 	pub const USERNAME_FORMAT: &str = "AccountGenerator.R$4";
+
+	/// The config for the password generator.
 	pub const PASSWORD_GEN_CONFIG: PasswordConfig = PasswordConfig {
 		// must be more than 6 characters,
 		// otherwise the password generation function will panic / crash
@@ -21,6 +25,8 @@ pub mod crazy_games {
 		length: 12,
 		include_symbols: true
 	};
+
+	/// The format of the fake email we give to CrazyGames.
 	pub const EMAIL_FORMAT: &str = "miniblox-acc-gen-new+R$67@gmail.com";
 }
 
@@ -34,5 +40,7 @@ pub mod r#gen {
 
 #[cfg(feature = "api_server")]
 pub mod api_server {
+	/// The port the API server runs on.
+	/// Changing this will require reconfiguration or break most integrations
 	pub const PORT: u16 = 8000;
 }

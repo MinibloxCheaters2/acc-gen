@@ -14,6 +14,6 @@ and if I did rewrite it in TS, I'd probably copy 50% of the current account gen 
         since vector limited reuse to around 5 tokens.
   - [ ] Handlers
 
-- [ ] API Server (depends on all accounts creators)
+- [x] API Server (depends on all accounts creators)
 - [x] Account Generator (depends on all accounts creators)
 - [ ] Proxies (Miniblox's rate limiting feels like 10 seconds, which is annoying)

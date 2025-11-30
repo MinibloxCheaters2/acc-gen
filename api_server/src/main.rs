@@ -26,20 +26,23 @@ async fn respond_with_status(sc: StatusCode, b: Value) -> impl IntoResponse {
 }
 
 async fn generate_miniblox_v1() -> impl IntoResponse {
-	let data = create(MB_FMT.into(), CrazyGamesCreationOptions {
+	let data = create(format_random(MB_FMT), CrazyGamesCreationOptions {
 		name: format_random(CG_FMT),
 		password: generate_password(PASSWORD_GEN_CONFIG),
 		email: format_random(EMAIL_FORMAT)
 	}).await;
-	if let Ok(acc) = data {
-		respond(json!({
-			"name": acc.name,
-			"session": acc.session
-		})).await
+
+	let response = if let Ok(acc) = data {
+		let body = json!({
+        "name": acc.name,
+        "session": acc.session
+    });
+		(StatusCode::CREATED, Json(body))
 	} else {
-		panic!("idk how to fix the code below but uh it failed making a miniblox account")
-		// respond_with_status(StatusCode::INTERNAL_SERVER_ERROR, json!({}))
-	}
+		(StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})))
+	};
+
+	response
 }
 
 async fn gen_crazy_games() -> Account {
