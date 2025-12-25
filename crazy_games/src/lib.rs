@@ -120,14 +120,14 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 		.data
 }
 
-pub async fn generate(
-	uname: String,
-	eml: String,
-	p: String
+pub async fn generate<U: Into<String>, E: Into<String>, P: Into<String>>(
+	uname: U,
+	eml: E,
+	p: P
 ) -> Account {
-	let username = &uname;
-	let password = &p;
-	let email = &eml;
+	let username = &uname.into();
+	let password = &p.into();
+	let email = &eml.into();
 	let headers = get_headers();
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
@@ -188,7 +188,7 @@ pub async fn generate(
 		}))
 		.send()
 		.await
-		.expect(format!("Failed setting country code to US for {}", username).as_str());
+		.expect(format!("Failed to send user data query for {}", username).as_str());
 
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
@@ -221,7 +221,7 @@ pub async fn generate(
 		tokens: AccountTokens {
 			refresh_token: res.refresh_token,
 			id_token: res.id_token,
-			id_token_expires_at: 1,
+			id_token_expires_at: res.expires_in.parse::<i64>().expect(format!("Failed to parse {}", res.expires_in).as_str()),
 		},
 	}
 }

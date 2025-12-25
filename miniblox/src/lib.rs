@@ -41,6 +41,7 @@ struct R {
 
 const MINIBLOX_GAME_ID: &str = "22556";
 const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
+const DEFAULT_CRAZY_GAMES_PASSWORD: &str = "";
 
 pub async fn create(
 	name: String,
@@ -71,10 +72,10 @@ pub async fn create(
 			username: name.clone(),
 			r#type: "crazygames".into(),
 			token: token.user_token.token,
-			password: "".into(),
+			password: DEFAULT_CRAZY_GAMES_PASSWORD.into(),
 			ctree: "0.7".into(),
 			invite_code: None,
-			nonce: "eee6eee6ee66e".into()
+			nonce: "proof?".into()
 		})
 		.send()
 		.await
