@@ -1,6 +1,6 @@
 mod constants;
 mod headers;
-mod queries;
+pub mod queries;
 
 use crate::headers::{get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
@@ -74,7 +74,7 @@ pub struct SignUpResponse {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-pub struct IThoughtGraphQLClientWouldDoThisForMeButItDoesNot<T> {
+pub struct Data<T> {
 	data: T
 }
 
@@ -114,7 +114,7 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 		.send()
 		.await
 		.expect("Failed sending GraphQL request to get user token")
-		.json::<IThoughtGraphQLClientWouldDoThisForMeButItDoesNot<user_token::ResponseData>>()
+		.json::<Data<user_token::ResponseData>>()
 		.await
 		.expect("Failed to parse GraphQL response to get user token")
 		.data
@@ -213,7 +213,7 @@ pub async fn generate<U: Into<String>, E: Into<String>, P: Into<String>>(
 		}))
 		.send()
 		.await
-		.expect(format!("Failed setting country code to US for {}", username).as_str());
+		.expect(format!("Failed sending email verification for {}", username).as_str());
 
 	Account {
 		email: email.clone(),

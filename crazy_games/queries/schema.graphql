@@ -133,14 +133,15 @@ input UpdateCustomUsernameInput {
 	username: String!
 }
 
+
+type RecordActivityResponse {
+    success: Boolean!
+}
+
 type Query {
     me: User
     UserData(input: ClusterInput): MyUserData
     userToken(gameId: String!, iframeUrl: String): TokenResponse!
-}
-
-type RecordActivityResponse {
-    success: Boolean!
 }
 
 type Mutation {
