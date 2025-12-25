@@ -1,7 +1,7 @@
 [workspace]
 
 members = [ "api_server", "common", "config",
-    "crazy_games", "gen", "miniblox", "proxies",
+    "crazy_games", "gen", "handlers", "miniblox", "proxy-plus",
     "temp_mail"
 ]
 resolver = "3"

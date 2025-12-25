@@ -5,6 +5,8 @@ use reqwest::Client;
 use crazy_games::{generate, get_user_token};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
+use common::logging::error;
+// use proxy_plus::random_proxy;
 
 /// a Miniblox account.
 pub struct Account {
@@ -54,9 +56,12 @@ pub async fn create(
 	).await;
 	println!("Generated crazy games account: {acc}");
 
+	// let u: Url = random_proxy().await.into();
+	// info!("Why not working: {u}");
+	// let px = Proxy::all(u).unwrap();
+
 	let cl = Client::builder()
-		// .danger_accept_invalid_certs(true)
-		// .proxy(Proxy::https("https://localhost:8080").unwrap())
+		// .proxy(px)
 		.build()
 		.expect("Failed to build client");
 
@@ -83,7 +88,7 @@ pub async fn create(
 			session: json.session,
 		})
 	} else {
-		println!("error: {} {}", res.status(), res.text().await.unwrap());
+		error!("error: {} {}", res.status(), res.text().await.unwrap());
 		Err(())
 	}
 	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.

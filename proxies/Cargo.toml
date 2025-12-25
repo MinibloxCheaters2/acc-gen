@@ -1,8 +1,0 @@
-[package]
-name = "proxies"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-reqwest = { workspace = true, features = ["rustls-tls", "http2", "http3"] }
-common = { workspace = true, features = ["reqwest_util"] }

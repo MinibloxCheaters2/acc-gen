@@ -35,7 +35,7 @@ pub mod r#gen {
 	use std::time::Duration;
 
 	/// Interval between creating new accounts
-	pub const INTERVAL: Duration = Duration::from_secs(5);
+	pub const INTERVAL: Duration = Duration::from_millis(100);
 }
 
 #[cfg(feature = "api_server")]
