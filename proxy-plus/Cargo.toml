@@ -1,0 +1,7 @@
+[package]
+name = "proxy-plus"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+conglomerate = { path = "../../proxy_scraper/conglomerate", features = ["proxy_parse"] }
