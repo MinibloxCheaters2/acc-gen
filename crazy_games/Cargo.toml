@@ -5,8 +5,18 @@ edition = "2024"
 include = ["queries"]
 
 [dependencies]
-graphql_client = "0.14"
+graphql_client = "0.15"
 reqwest.workspace = true
 serde.workspace = true
-
+mail = { path = "../mail", optional = true }
+regex = { version = "1.12", optional = true }
+chrono = { version = "0.4", optional = true }
+tokio = { workspace = true, optional = true }
+tracing.workspace = true
 common = { workspace = true, features = ["reqwest_util"] }
+config = { workspace = true, features = ["crazy_games"] }
+
+[features]
+default = ["email_verification"]
+email_verification = ["mail", "regex", "chrono", "tokio"]
+

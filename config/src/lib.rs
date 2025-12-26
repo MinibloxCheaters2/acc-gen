@@ -27,7 +27,14 @@ pub mod crazy_games {
 	};
 
 	/// The format of the fake email we give to CrazyGames.
+	/// This will be overwritten with a temp mail email in case you enable
+	/// [DO_EMAIL_VERIFICATION]
 	pub const EMAIL_FORMAT: &str = "miniblox-acc-gen-new+R$67@gmail.com";
+
+	/// Uses a temp mail email instead of a random email in the specified [EMAIL_FORMAT]
+	/// and verifies the email.
+	/// Requires the `email_verification` feature to be enabled in the `crazy_games` module
+	pub const DO_EMAIL_VERIFICATION: bool = true;
 }
 
 #[cfg(feature = "gen")]
@@ -41,6 +48,9 @@ pub mod r#gen {
 #[cfg(feature = "api_server")]
 pub mod api_server {
 	/// The port the API server runs on.
-	/// Changing this will require reconfiguration or break most integrations
-	pub const PORT: u16 = 8000;
+	/// Changing this will require reconfiguration of the tools that use the API server
+	/// or break most integrations
+	pub const PORT: u16 = 3785;
+	/// Also listens on port `8000` so old integrations will work.
+	pub const REBROADCAST_TO_OLD_PORT: bool = true;
 }

@@ -1,22 +1,31 @@
 mod constants;
 mod headers;
 pub mod queries;
+#[cfg(feature = "email_verification")]
+mod email_verification;
+mod shared;
 
 use crate::headers::{get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
 use reqwest::header::HeaderMap;
-use reqwest::{Client, Url};
+use reqwest::Client;
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
+use tracing::{error, info};
+use common::format_random::format_random;
 use common::headers::get_browser_headers;
 use crate::queries::update_user_profile::{UpdateUserInput};
 use crate::queries::{send_email_verification, update_user_profile, user_data, user_token, SendEmailVerification, UpdateUserProfile, UserData, UserToken};
 use crate::queries::send_email_verification::SendEmailVerificationInput;
 use crate::queries::user_data::ClusterInput;
-use crate::constants::{KEY,CLIENT_TYPE};
+use crate::constants::CLIENT_TYPE;
+use crate::shared::u;
+use config::crazy_games::{DO_EMAIL_VERIFICATION, EMAIL_FORMAT};
+use mail::MailAPI;
+use crate::email_verification::do_verification;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
@@ -42,15 +51,6 @@ static HEADERS: OnceLock<HeaderMap> = OnceLock::new();
 static CLIENT: OnceLock<Client> = OnceLock::new();
 
 const GQL_ENDPOINT: &str = "https://userportal.crazygames.com/en_US/graph";
-
-fn url_with_key_param(mut u: Url) -> Url {
-	u.query_pairs_mut().append_pair("key", KEY);
-	u
-}
-
-fn u(u: &str) -> Url {
-	url_with_key_param(Url::parse(u).expect(format!("Invalid URL: {}", u).as_str()))
-}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -120,14 +120,16 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 		.data
 }
 
-pub async fn generate<U: Into<String>, E: Into<String>, P: Into<String>>(
+pub async fn generate<U: Into<String>, P: Into<String>>(
 	uname: U,
-	eml: E,
 	p: P
 ) -> Account {
 	let username = &uname.into();
 	let password = &p.into();
-	let email = &eml.into();
+	let mailbox = if DO_EMAIL_VERIFICATION {
+		Some(MailAPI::get_mailbox().await.expect("Failed to get mailbox"))
+	} else { None };
+	let email = &format_random(EMAIL_FORMAT);
 	let headers = get_headers();
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
@@ -214,6 +216,16 @@ pub async fn generate<U: Into<String>, E: Into<String>, P: Into<String>>(
 		.send()
 		.await
 		.expect(format!("Failed sending email verification for {}", username).as_str());
+	
+	if let Some(mailbox) = mailbox && DO_EMAIL_VERIFICATION {
+		tokio::spawn((async || {
+			if let Err(e) = do_verification(mailbox).await {
+				error!("Failed email verification: {e}");
+			} else {
+				info!("Verified email!");
+			}
+		})());
+	}
 
 	Account {
 		email: email.clone(),

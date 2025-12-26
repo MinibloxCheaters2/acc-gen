@@ -5,7 +5,7 @@ use reqwest::Client;
 use crazy_games::{generate, get_user_token};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
-use common::logging::error;
+use tracing::error;
 // use proxy_plus::random_proxy;
 
 /// a Miniblox account.
@@ -18,7 +18,6 @@ pub struct Account {
 
 pub struct CrazyGamesCreationOptions {
 	pub name: String,
-	pub email: String,
 	pub password: String
 }
 
@@ -49,7 +48,7 @@ pub async fn create(
 ) -> Result<Account, ()> {
 	println!("Creating account {name}:");
 	let opt = &options;
-	let acc = &generate(opt.name.clone(), opt.email.clone(), opt.password.clone()).await;
+	let acc = &generate(opt.name.clone(), opt.password.clone()).await;
 	let token = get_user_token(
 		acc.tokens.id_token.clone(),
 		MINIBLOX_GAME_ID.into(),

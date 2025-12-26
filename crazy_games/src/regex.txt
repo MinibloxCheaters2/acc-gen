@@ -1,0 +1,1 @@
+https://tracking-mail\.email\.crazygames\.com/CL0/https:%2F%2Fwww\.crazygames\.com%2Femail-handler%3Fmode=verifyEmail%26oobCode=([^(\%)]+)%26apiKey=([^(\%)]+)%26continueUrl=https%253A%252F%252Fwww\.crazygames\.com%252F%253FcrazyOriginLogic%253DverifyEmail%26lang=en/1/([0-9|a-z]+-[0-9|a-z]+-[0-9|a-z]+-[0-9|a-z]+-[0-9|a-z]+-[0-9|a-z]+-[0-9|a-z]+)/([^"]+)

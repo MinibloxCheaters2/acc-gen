@@ -59,7 +59,6 @@ async fn generate_miniblox_v1() -> impl IntoResponse {
 async fn gen_crazy_games() -> Account {
 	generate(
 		format_random(CG_FMT),
-		format_random(EMAIL_FORMAT),
 		generate_password(PASSWORD_GEN_CONFIG),
 	).await
 }

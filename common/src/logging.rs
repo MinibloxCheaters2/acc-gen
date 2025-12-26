@@ -1,6 +1,5 @@
+use log::{LevelFilter, SetLoggerError};
 use simplelog::{ColorChoice, ConfigBuilder, TermLogger, TerminalMode, format_description};
-
-pub use log::*;
 
 pub fn init_logger() -> Result<(), SetLoggerError> {
 	TermLogger::init(

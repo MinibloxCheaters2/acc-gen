@@ -1,8 +1,9 @@
 use colored::Colorize;
-use common::logging::*;
+use common::logging::init_logger;
 use miniblox::{create, CrazyGamesCreationOptions};
 use tokio::signal::ctrl_c;
 use tokio::time::interval;
+use tracing::{error, info};
 use common::format_random::format_random;
 use common::password::generate_password;
 use config::{miniblox::USERNAME_FORMAT as MB_FMT, crazy_games::USERNAME_FORMAT as CG_FMT};
@@ -16,7 +17,6 @@ async fn run() {
 	let r = format_random(MB_FMT);
 	let acc = create(r, CrazyGamesCreationOptions {
 		name: format_random(CG_FMT),
-		email: format_random(EMAIL_FORMAT),
 		password: generate_password(PASSWORD_GEN_CONFIG).into()
 	}).await;
 	if let Ok(a) = acc {

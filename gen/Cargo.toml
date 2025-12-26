@@ -8,6 +8,7 @@ default-run = "gen"
 
 common = { workspace = true, features = ["logging", "format_random", "password"] }
 miniblox = { path = "../miniblox" }
-tokio.workspace = true
+tokio = { workspace = true, features = ["signal"] }
 colored = "3"
 config = { workspace = true, features = ["miniblox", "gen", "crazy_games"] }
+tracing.workspace = true
