@@ -1,10 +1,10 @@
+use std::fmt::Display;
 use url::Url;
-use common::logging::info;
+use crate::common::log_to_console;
 
-pub fn log_to_console(name: &String, token: &String) {
-    info!("{token} ({name}) generated.");
+pub fn send_to_webhook(token: String, name: String, url: Url) {
 }
 
-pub fn send_to_webhook(url: Url) {
-
+pub fn on_acc_generated<T: Display, N: Display>(token: T, name: N) {
+    log_to_console(&name, &token);
 }

@@ -7,7 +7,7 @@ use tracing::{error, info};
 use common::format_random::format_random;
 use common::password::generate_password;
 use config::{miniblox::USERNAME_FORMAT as MB_FMT, crazy_games::USERNAME_FORMAT as CG_FMT};
-use config::crazy_games::{EMAIL_FORMAT, PASSWORD_GEN_CONFIG};
+use config::crazy_games::PASSWORD_GEN_CONFIG;
 use config::r#gen::INTERVAL;
 
 /// the color is grabbed from the color of the theme-color meta from the miniblox page
@@ -28,8 +28,8 @@ async fn run() {
 
 #[tokio::main]
 async fn main() {
-	init_logger().expect("Failed to initialize logger");
-	info!(
+	init_logger();
+	eprintln!(
 		"{} account {} REWRITE!",
 		"Miniblox".custom_color(MINIBLOX_COLOR).bold(),
 		"generator".green().bold()

@@ -26,6 +26,7 @@ use crate::shared::u;
 use config::crazy_games::{DO_EMAIL_VERIFICATION, EMAIL_FORMAT};
 use mail::MailAPI;
 use crate::email_verification::do_verification;
+use handlers::crazy_games::on_account_generated;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
@@ -226,6 +227,8 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			}
 		})());
 	}
+
+	on_account_generated(email, password, &res.refresh_token);
 
 	Account {
 		email: email.clone(),

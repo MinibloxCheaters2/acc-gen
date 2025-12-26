@@ -5,7 +5,8 @@ use reqwest::Client;
 use crazy_games::{generate, get_user_token};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
-use tracing::error;
+use tracing::{error, info};
+use handlers::miniblox::on_acc_generated;
 // use proxy_plus::random_proxy;
 
 /// a Miniblox account.
@@ -46,7 +47,7 @@ pub async fn create(
 	name: String,
 	options: CrazyGamesCreationOptions
 ) -> Result<Account, ()> {
-	println!("Creating account {name}:");
+	info!("Creating account {name}:");
 	let opt = &options;
 	let acc = &generate(opt.name.clone(), opt.password.clone()).await;
 	let token = get_user_token(
@@ -54,7 +55,6 @@ pub async fn create(
 		MINIBLOX_GAME_ID.into(),
 		Some(MINIBLOX_IFRAME_URL.into())
 	).await;
-	println!("Generated crazy games account: {acc}");
 
 	// let u: Url = random_proxy().await.into();
 	// info!("Why not working: {u}");
@@ -82,10 +82,12 @@ pub async fn create(
 
 	if res.status().is_success() {
 		let json = res.json::<R>().await.expect("Failed to read signup response JSON");
+		let session = json.session;
+		on_acc_generated(&session, &name);
 
 		Ok(Account {
 			name,
-			session: json.session,
+			session,
 		})
 	} else {
 		error!("error: {} {}", res.status(), res.text().await.unwrap());

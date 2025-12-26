@@ -1,7 +1,7 @@
 //! Miniblox Account Gen (API Server)
 //! An API server that users can self-host which will run on a port defined by the user.
 //! (which defaults to 8000)
-//! the API routes each get their own version.
+//! the /v{x} routes aren't grouped, each route is versioned on its own.
 use axum::{
 	routing::get,
 	Router, Json,
@@ -18,7 +18,6 @@ use config::{
 };
 use common::format_random::format_random;
 use common::password::generate_password;
-use config::crazy_games::EMAIL_FORMAT;
 use crazy_games::{generate, Account};
 use miniblox::{create, CrazyGamesCreationOptions};
 
@@ -39,8 +38,7 @@ async fn respond_with_status(sc: StatusCode, b: Value) -> impl IntoResponse {
 async fn generate_miniblox_v1() -> impl IntoResponse {
 	let data = create(format_random(MB_FMT), CrazyGamesCreationOptions {
 		name: format_random(CG_FMT),
-		password: generate_password(PASSWORD_GEN_CONFIG),
-		email: format_random(EMAIL_FORMAT)
+		password: generate_password(PASSWORD_GEN_CONFIG)
 	}).await;
 
 	let response = if let Ok(acc) = data {
@@ -131,7 +129,7 @@ async fn test_v1() -> impl IntoResponse {
 /// # GET /v1/meta
 ///
 /// > [!IMPORTANT]
-/// > Do NOT use this for detecting if the API server is running,
+/// > Do NOT use this for detecting if the API server is running or etc,
 /// > use /v1/test.
 /// > This WILL change without incrementing the version number,
 /// > as it is currently a stub endpoint.
