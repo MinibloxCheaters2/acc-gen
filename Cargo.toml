@@ -2,7 +2,7 @@
 
 members = [
     "api_server", "common", "config",
-    "crazy_games", "gen", "handlers",
+    "crazy_games", "generator", "handlers",
     "miniblox", "proxy-plus", "mail"
 ]
 resolver = "3"

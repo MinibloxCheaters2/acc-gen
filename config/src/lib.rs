@@ -38,7 +38,7 @@ pub mod crazy_games {
 }
 
 #[cfg(feature = "gen")]
-pub mod r#gen {
+pub mod generator {
 	use std::time::Duration;
 
 	/// Interval between creating new accounts

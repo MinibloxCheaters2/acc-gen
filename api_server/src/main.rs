@@ -134,7 +134,7 @@ async fn test_v1() -> impl IntoResponse {
 /// > This WILL change without incrementing the version number,
 /// > as it is currently a stub endpoint.
 ///
-/// An endpoint which gives data about this account gen instance (it currently just returns **204 NO_CONTENT**).
+/// An endpoint which gives data about this account generator instance (it currently just returns **204 NO_CONTENT**).
 /// TODO: what should this return? please tell me in the discussions
 async fn meta_v1() -> impl IntoResponse {
 	StatusCode::NO_CONTENT

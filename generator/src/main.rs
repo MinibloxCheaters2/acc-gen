@@ -8,7 +8,7 @@ use common::format_random::format_random;
 use common::password::generate_password;
 use config::{miniblox::USERNAME_FORMAT as MB_FMT, crazy_games::USERNAME_FORMAT as CG_FMT};
 use config::crazy_games::PASSWORD_GEN_CONFIG;
-use config::r#gen::INTERVAL;
+use config::generator::INTERVAL;
 
 /// the color is grabbed from the color of the theme-color meta from the miniblox page
 const MINIBLOX_COLOR: (u8, u8, u8) = (96, 69, 160);
