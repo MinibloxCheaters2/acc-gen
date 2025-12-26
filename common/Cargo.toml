@@ -4,13 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-tracing-subscriber = { version = "0.3",  optional = true }
-time = { version = "0.3", optional = true }
-reqwest = {workspace = true, optional = true}
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter", "ansi"],  optional = true }
+reqwest = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
 
 [features]
 reqwest_util = ["reqwest"]
-logging = ["tracing-subscriber", "time"]
+logging = ["tracing-subscriber"]
 password = ["rand"]
 format_random = ["rand"]

@@ -2,6 +2,7 @@
 //! An API server that users can self-host which will run on a port defined by the user.
 //! (which defaults to 8000)
 //! the /v{x} routes aren't grouped, each route is versioned on its own.
+
 use axum::{
 	routing::get,
 	Router, Json,
@@ -12,12 +13,12 @@ use axum::routing::head;
 use serde_json::{json, Value};
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
+use tracing::info;
 use config::{
 	crazy_games::USERNAME_FORMAT as CG_FMT, miniblox::USERNAME_FORMAT as MB_FMT,
 	crazy_games::PASSWORD_GEN_CONFIG, api_server::PORT
 };
-use common::format_random::format_random;
-use common::password::generate_password;
+use common::{format_random::format_random, password::generate_password, logging::init_logger};
 use crazy_games::{generate, Account};
 use miniblox::{create, CrazyGamesCreationOptions};
 
@@ -142,6 +143,7 @@ async fn meta_v1() -> impl IntoResponse {
 
 #[tokio::main]
 async fn main() {
+	init_logger();
 	let app = Router::new()
 		// old alias for supporting the REALLY legacy (pre-Rust rewrite) account generator
 		.route("/generate", get(generate_miniblox_v1))
@@ -155,7 +157,7 @@ async fn main() {
 		// .route("/v1/meta", get(meta_v1))
 		.layer(CorsLayer::permissive());
 
-	println!("🚀 Listening on http://localhost:{PORT}");
+	info!("🚀 Listening on http://localhost:{PORT}");
 	let listener = TcpListener::bind(format!("0.0.0.0:{}", PORT)).await.unwrap();
 	axum::serve(listener, app).await.unwrap();
 }
