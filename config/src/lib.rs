@@ -49,7 +49,7 @@ pub mod generator {
 	}
 
 	/// Interval between creating new accounts
-	pub const INTERVAL: Duration = secs_to_duration(4.5);
+	pub const INTERVAL: Duration = Duration::from_millis(55);
 }
 
 #[cfg(feature = "api_server")]

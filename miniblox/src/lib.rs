@@ -39,23 +39,16 @@ struct R {
 	session: String
 }
 
-const MINIBLOX_GAME_ID: &str = "22556";
-const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
-const DEFAULT_CRAZY_GAMES_PASSWORD: &str = "";
+pub const MINIBLOX_GAME_ID: &str = "22556";
+pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
+pub const DEFAULT_CRAZY_GAMES_PASSWORD: &str = "";
 
-pub async fn create(
-	name: String,
-	options: CrazyGamesCreationOptions
+pub async fn create_with_token<N: Into<String>, T: Into<String>>(
+	name: N,
+	token: T
 ) -> Result<Account, ()> {
-	info!("Creating account {name}:");
-	let opt = &options;
-	let acc = &generate(opt.name.clone(), opt.password.clone()).await;
-	let token = get_user_token(
-		acc.tokens.id_token.clone(),
-		MINIBLOX_GAME_ID.into(),
-		Some(MINIBLOX_IFRAME_URL.into())
-	).await;
-
+	let name = name.into();
+	let token = token.into();
 	let u: Url = random_proxy().await.into();
 	let px = Proxy::all(u).unwrap();
 
@@ -69,7 +62,7 @@ pub async fn create(
 		.json(&SignupBody {
 			username: name.clone(),
 			r#type: "crazygames".into(),
-			token: token.user_token.token,
+			token,
 			password: DEFAULT_CRAZY_GAMES_PASSWORD.into(),
 			ctree: "0.7".into(),
 			invite_code: None,
@@ -79,6 +72,7 @@ pub async fn create(
 		.await
 		.expect("Failed to send request to sign up using crazy games token");
 
+	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.
 	if res.status().is_success() {
 		let json = res.json::<R>().await.expect("Failed to read signup response JSON");
 		let session = json.session;
@@ -92,7 +86,19 @@ pub async fn create(
 		error!("error: {} {}", res.status(), res.text().await.unwrap());
 		Err(())
 	}
-	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.
+}
 
-
+pub async fn create(
+	name: String,
+	options: CrazyGamesCreationOptions
+) -> Result<Account, ()> {
+	info!("Creating account {name}:");
+	let opt = &options;
+	let acc = &generate(opt.name.clone(), opt.password.clone()).await;
+	let token = get_user_token(
+		acc.tokens.id_token.clone(),
+		MINIBLOX_GAME_ID.into(),
+		Some(MINIBLOX_IFRAME_URL.into())
+	).await;
+	create_with_token(name, token.user_token.token).await
 }
