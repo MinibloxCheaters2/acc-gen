@@ -37,12 +37,11 @@ pub async fn random_proxy() -> Proxy {
     // Atomically increment and get the previous value
     let index = PROXY_INDEX.fetch_add(1, Ordering::Relaxed);
 
-    if index > (len - 1) {
+    if index >= (len - 1) {
         PROXY_INDEX.store(0, Ordering::Relaxed);
     }
 
     println!("idx: {index}");
 
-    // Wrap around using modulo
     proxies[index].clone()
 }
