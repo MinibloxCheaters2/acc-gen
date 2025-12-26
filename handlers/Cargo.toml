@@ -5,8 +5,9 @@ edition = "2024"
 
 [dependencies]
 tracing.workspace = true
-url = "2"
+serde_json = { version = "1", optional = true }
+reqwest.workspace = true
 
 [features]
-miniblox = []
+miniblox = ["serde_json"]
 crazy_games = []

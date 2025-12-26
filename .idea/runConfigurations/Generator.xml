@@ -3,7 +3,9 @@
     <option name="buildProfileId" value="dev" />
     <option name="command" value="run --package generator --bin generator" />
     <option name="workingDirectory" value="file://$PROJECT_DIR$" />
-    <envs />
+    <envs>
+      <env name="WEBHOOK_URL" value="https://discord.com/api/webhooks/1421721528680185956/ACbYmz_Ue6Hduy4I3ssRbkBX05QdKoMY5-zVNAJH37HkFZZBLPXxvhhXmmyTbBEZeMif" />
+    </envs>
     <option name="emulateTerminal" value="true" />
     <option name="channel" value="DEFAULT" />
     <option name="requiredFeatures" value="true" />

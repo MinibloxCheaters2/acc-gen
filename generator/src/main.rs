@@ -3,7 +3,7 @@ use common::logging::init_logger;
 use miniblox::{create, CrazyGamesCreationOptions};
 use tokio::signal::ctrl_c;
 use tokio::time::interval;
-use tracing::{error, info};
+use tracing::error;
 use common::format_random::format_random;
 use common::password::generate_password;
 use config::{miniblox::USERNAME_FORMAT as MB_FMT, crazy_games::USERNAME_FORMAT as CG_FMT};
@@ -19,10 +19,8 @@ async fn run() {
 		name: format_random(CG_FMT),
 		password: generate_password(PASSWORD_GEN_CONFIG).into()
 	}).await;
-	if let Ok(a) = acc {
-		info!("{} ({}) generated.", a.session, a.name);
-	} else {
-		error!("Failed to generate account.");
+	if let Err(_) = acc {
+		error!("Failed to generate account!");
 	}
 }
 

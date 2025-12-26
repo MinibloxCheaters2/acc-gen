@@ -11,3 +11,4 @@ serde = { version = "1.0.228", features = ["derive"] }
 proxy-plus = { path = "../proxy-plus" }
 tracing.workspace = true
 handlers = { path = "../handlers", features = ["miniblox"] }
+tokio = { version = "1" }

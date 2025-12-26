@@ -1,5 +1,5 @@
-use crate::common::log_to_console;
+use tracing::info;
 
-pub fn on_account_generated(email: &String, password: &String, refresh_token: &String) {
-    log_to_console(email, password);
+pub fn on_account_generated(username: &String, email: &String, password: &String, refresh_token: &String) {
+    info!("Generated CRAZY GAMES account: {username} ({email}:{password})")
 }

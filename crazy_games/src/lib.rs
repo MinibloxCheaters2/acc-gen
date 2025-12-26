@@ -228,7 +228,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		})());
 	}
 
-	on_account_generated(email, password, &res.refresh_token);
+	on_account_generated(&username, email, password, &res.refresh_token);
 
 	Account {
 		email: email.clone(),

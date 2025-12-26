@@ -83,7 +83,7 @@ pub async fn create(
 	if res.status().is_success() {
 		let json = res.json::<R>().await.expect("Failed to read signup response JSON");
 		let session = json.session;
-		on_acc_generated(&session, &name);
+		tokio::spawn(on_acc_generated(session.clone(), name.clone()));
 
 		Ok(Account {
 			name,
