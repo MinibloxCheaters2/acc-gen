@@ -34,7 +34,7 @@ pub mod crazy_games {
 	/// Uses a temp mail email instead of a random email in the specified [EMAIL_FORMAT]
 	/// and verifies the email.
 	/// Requires the `email_verification` feature to be enabled in the `crazy_games` module
-	pub const DO_EMAIL_VERIFICATION: bool = true;
+	pub const DO_EMAIL_VERIFICATION: bool = false;
 }
 
 #[cfg(feature = "gen")]
