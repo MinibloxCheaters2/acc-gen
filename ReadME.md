@@ -9,6 +9,7 @@ and if I did rewrite it in TS, I'd probably copy 50% of the current account gen 
   - [x] 1:1 GraphQL replica (well, for what we need)
   - [ ] (Optional) Email verifier (inside a separate thread for performance)
   - [ ] (Optional) temp mail API wrapper (required for verification)
+    (not doing this, cloudflare is annoying)
 - [x] Miniblox account creator (depends on CrazyGames account creator)
   - [ ] A different thread for generating CrazyGames accounts as it goes,
         since vector limited reuse to around 5 tokens.
