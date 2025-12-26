@@ -1,13 +1,13 @@
 //! # Miniblox
 //! This handles generation / creation of Miniblox accounts.
 
-use reqwest::Client;
+use reqwest::{Client, Proxy, Url};
 use crazy_games::{generate, get_user_token};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
 use tracing::{error, info};
 use handlers::miniblox::on_acc_generated;
-// use proxy_plus::random_proxy;
+use proxy_plus::random_proxy;
 
 /// a Miniblox account.
 pub struct Account {
@@ -56,12 +56,11 @@ pub async fn create(
 		Some(MINIBLOX_IFRAME_URL.into())
 	).await;
 
-	// let u: Url = random_proxy().await.into();
-	// info!("Why not working: {u}");
-	// let px = Proxy::all(u).unwrap();
+	let u: Url = random_proxy().await.into();
+	let px = Proxy::all(u).unwrap();
 
 	let cl = Client::builder()
-		// .proxy(px)
+		.proxy(px)
 		.build()
 		.expect("Failed to build client");
 
