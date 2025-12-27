@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 use tokio::task::JoinSet;
 use common::format_random::format_random;
 use common::password::generate_password;
-use crazy_games::{generate, get_user_token, GenerateError};
+use crazy_games::{generate, get_user_token, Account, GenerateError};
 use config::crazy_games::{PASSWORD_GEN_CONFIG, USERNAME_FORMAT};
 
 pub const MINIBLOX_GAME_ID: &str = "22556";
@@ -31,24 +31,34 @@ struct TokenPoolInner {
 	max_uses: Uses,
 }
 
-/// Makes a CrazyGames token and gets a user token specifically for Miniblox.
-async fn get_miniblox_token() -> Result<(String, u64), GenerateError> {
-	let acc = generate(
+/// Makes a Crazy Games account and returns it
+async fn make_crazy_games_account() -> Result<Account, GenerateError> {
+	generate(
 		format_random(USERNAME_FORMAT),
 		generate_password(PASSWORD_GEN_CONFIG)
-	).await?;
-	Ok(get_user_token(
-		acc.tokens.id_token,
+	).await
+}
+
+/// Makes a CrazyGames token and gets a user token specifically for Miniblox.
+async fn get_miniblox_token() -> Result<(String, u64), GenerateError> {
+	let acc = make_crazy_games_account().await?;
+	Ok(get_miniblox_token_a(&acc).await)
+}
+
+/// Gets a user token specifically for Miniblox from the account specified.
+async fn get_miniblox_token_a(acc: &Account) -> (String, u64) {
+	get_user_token(
+		acc.tokens.id_token.clone(),
 		MINIBLOX_GAME_ID.into(),
 		Some(MINIBLOX_IFRAME_URL.into())
-	).await)
+	).await
 }
 
 impl TokenPool {
 	pub fn new() -> Self {
 		let inner = Arc::new(Mutex::new(TokenPoolInner {
 			tokens: Vec::new(),
-			min_tokens: 10,
+			min_tokens: 3,
 			max_uses: 1,
 		}));
 

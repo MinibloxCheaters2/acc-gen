@@ -120,9 +120,9 @@ async fn generate_crazygames_v2() -> impl IntoResponse {
 		"email": d.email,
 		"password": d.password,
 		"tokens": {
-			"id_token": d.tokens.id_token,
-			"id_token_expires_at": d.tokens.id_token_expires_at,
-			"refresh_token": d.tokens.refresh_token,
+			"idToken": d.tokens.id_token,
+			"idTokenExpiresAt": d.tokens.id_token_expires_at,
+			"refreshToken": d.tokens.refresh_token,
 		}
 	}))
 	.await
@@ -173,7 +173,6 @@ async fn test_v1() -> impl IntoResponse {
 ///
 /// An endpoint which gives data about this account generator instance (it currently just returns **204 NO_CONTENT**).
 /// TODO: what should this return? please tell me in the discussions
-#[allow(dead_code)]
 async fn meta_v1() -> impl IntoResponse {
 	StatusCode::NO_CONTENT
 }
@@ -191,7 +190,8 @@ async fn main() {
 		.route("/v3/generate/crazygames", get(generate_crazygames_v3))
 		// "meta" routes that don't do or modify anything
 		.route("/v1/test", head(test_v1))
-		// .route("/v1/meta", get(meta_v1))
+		.route("/v1/meta/configs", get(meta_v1))
+		.route("/v1/meta", get(meta_v1))
 		.layer(CorsLayer::permissive());
 
 	info!("🚀 Listening on http://localhost:{PORT}");

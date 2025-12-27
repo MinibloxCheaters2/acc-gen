@@ -2,9 +2,23 @@ use std::fmt::Display;
 use reqwest::{Client, IntoUrl};
 use tracing::{error, info};
 use serde_json::json;
+use std::fs::OpenOptions;
+use std::io::Write;
+use std::path::Path;
 
 pub fn log_to_console<N: Display, T: Display>(name: N, token: T) {
     info!("{token} ({name}) generated.");
+}
+
+/// Writes account tokens to a text file in the format of `token` (`name`)
+pub fn write_to_text_file<N: Display, T: Display>(path: impl AsRef<Path>, name: N, token: T) -> std::io::Result<()> {
+    let mut file = OpenOptions::new()
+        .write(true)
+        .append(true)
+        .create(true)
+        .open(path)?;
+
+    writeln!(file, "{} ({})", token, name)
 }
 
 const A: &str = "{";
@@ -115,6 +129,7 @@ pub async fn on_acc_generated<T: Into<String>, N: Into<String>>(token: T, name: 
     let token = token.into();
     let name = name.into();
     log_to_console(&name, &token);
+    let _ = write_to_text_file("./tokens.txt", &name, &token);
     let webhook_url = std::env::var("WEBHOOK_URL").ok();
     if let Some(url) = webhook_url {
         send_to_webhook(&token, &name, url).await;

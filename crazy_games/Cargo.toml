@@ -15,6 +15,7 @@ tokio = { workspace = true, optional = true }
 common = { workspace = true, features = ["reqwest_util", "format_random"] }
 config = { workspace = true, features = ["crazy_games"] }
 handlers = { path = "../handlers", features = ["crazy_games"] }
+#base64 = "0.22"
 
 [features]
 default = ["email_verification"]

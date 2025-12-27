@@ -41,7 +41,5 @@ pub async fn random_proxy() -> Proxy {
         PROXY_INDEX.store(0, Ordering::Relaxed);
     }
 
-    println!("idx: {index}");
-
     proxies[index].clone()
 }

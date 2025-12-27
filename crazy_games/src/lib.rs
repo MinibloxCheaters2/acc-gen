@@ -12,6 +12,7 @@ use reqwest::Client;
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
+use std::time::{Duration, SystemTime};
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
 use common::format_random::format_random;
@@ -30,7 +31,7 @@ use mail::MailAPI;
 #[cfg(feature = "email_verification")]
 use crate::email_verification::do_verification;
 use handlers::crazy_games::on_account_generated;
-use common::reqwest_client::get_client_builder;
+use common::reqwest_client::{get_client, get_client_builder};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
@@ -44,6 +45,10 @@ pub struct Account {
 	pub email: String,
 	pub password: String,
 	pub tokens: AccountTokens,
+}
+
+impl From<Account> for AccountTokens {
+	fn from(value: Account) -> Self { value.tokens }
 }
 
 impl Display for Account {
@@ -122,6 +127,8 @@ async fn get_user_tok(id_token: String, game_id: String, iframe_url: Option<Stri
 		.data
 }
 
+/// Gets a user token from the options
+/// and returns a tuple (token, expires_in)
 pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Option<String>) -> (String, u64) {
 	let a = get_user_tok(id_token, game_id, iframe_url).await.user_token;
 	(a.token, a.expires_in as u64)
@@ -134,6 +141,45 @@ pub enum GenerateError {
 
 impl From<reqwest::Error> for GenerateError {
 	fn from(err: reqwest::Error) -> Self { GenerateError::ReqwestError(err) }
+}
+
+#[derive(Deserialize)]
+struct V1TokenResponse {
+	expires_in: String,
+	token_type: String,
+	refresh_token: String,
+	id_token: String,
+	user_id: String,
+	project_id: String
+}
+#[derive(Serialize)]
+struct V1TokenRequest {
+	grant_type: String,
+	refresh_token: String
+}
+
+const REFRESH_TOKEN_GRANT_TYPE: &str = "refresh_token";
+
+pub async fn refresh_id_token(refresh_token: String) -> Result<V1TokenResponse, reqwest::Error> {
+	get_client_builder()
+		.default_headers(get_firebase_headers())
+		.build()
+		.unwrap().post(u("https://identitytoolkit.googleapis.com/v1/token"))
+		.header("Content-Type", "application/json")
+		.json(&V1TokenRequest {
+			grant_type: REFRESH_TOKEN_GRANT_TYPE.into(),
+			refresh_token
+		})
+		.send()
+		.await?
+		.json::<V1TokenResponse>()
+		.await
+}
+
+pub async fn get_id_token(tokens: &AccountTokens) -> String {
+	if SystemTime::now() + Duration::from_secs(token) {
+
+	}
 }
 
 pub async fn generate<U: Into<String>, P: Into<String>>(
@@ -247,7 +293,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		tokens: AccountTokens {
 			refresh_token: res.refresh_token,
 			id_token: res.id_token,
-			id_token_expires_at: res.expires_in.parse::<i64>().expect(format!("Failed to parse {}", res.expires_in).as_str()),
+			id_token_expires_at: res.expires_in.parse::<i64>().unwrap_or_else(|_| panic!("Failed to parse {}", res.expires_in)),
 		},
 	})
 }
