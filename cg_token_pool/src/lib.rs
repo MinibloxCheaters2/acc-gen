@@ -87,7 +87,7 @@ impl TokenPool {
 		let semaphore = Arc::new(Semaphore::new(max_concurrent));
 		let mut join_set = JoinSet::new();
 
-		for i in 0..needed {
+		for _i in 0..needed {
 			let permit = semaphore.clone().acquire_owned().await.unwrap();
 			join_set.spawn(async move {
 				let token = get_miniblox_token().await.expect("Failed to get miniblox token");

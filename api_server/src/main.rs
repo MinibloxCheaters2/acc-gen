@@ -183,8 +183,8 @@ async fn main() {
 	init_logger();
 	let app = Router::new()
 		// old alias for supporting the REALLY legacy (pre-Rust rewrite) account generator
-		.route("/generate", get(generate_miniblox_v1))
-		.route("/v1/generate/miniblox", get(generate_miniblox_v1))
+		// .route("/generate", get(generate_miniblox_v1))
+		// .route("/v1/generate/miniblox", get(generate_miniblox_v1))
 		.route("/v1/generate/crazygames", get(generate_crazygames_v1))
 		.route("/v2/generate/crazygames", get(generate_crazygames_v2))
 		// .route("/v2/generate/miniblox", get(generate_miniblox_v2))
