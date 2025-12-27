@@ -124,7 +124,22 @@ localStorage.session_v1 = "{token}";
         }
     }
 }
-
+/**
+ * this gets called when a miniblox session token is generated.
+ * you can do anything you want with it, some things you might do are:
+ * - login to it
+ * - save it to a csv or text file
+ * - log it to the console
+ * - maybe send a discord webhook with the session token
+ * - add it to some database and send it off to other people.
+ * I will only cover 3, if you want to do anything else, use a friend, Grok, ChatGPT, or etc.:
+ * - saving to a text file (line feed / newline separated)
+ * - logging it to the console,
+ * - and sending to a webhook.
+ * logging into it is very easy though
+ * (when sending the login packet, set the session value to be an account token,
+ * or in the browser, set session_v1 in localStorage to the account's token)
+ */
 pub async fn on_acc_generated<T: Into<String>, N: Into<String>>(token: T, name: N) {
     let token = token.into();
     let name = name.into();

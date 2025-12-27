@@ -1,7 +1,8 @@
 mod hardcoded;
 
 use std::sync::OnceLock;
-use conglomerate::{get_proxies, Proxy};
+use conglomerate::get_proxies;
+use proxy_types::Proxy;
 use crate::hardcoded::EXTRA_PROXIES;
 
 pub async fn proxies() -> Vec<Proxy> {

@@ -31,7 +31,7 @@ use mail::MailAPI;
 #[cfg(feature = "email_verification")]
 use crate::email_verification::do_verification;
 use handlers::crazy_games::on_account_generated;
-use common::reqwest_client::{get_client, get_client_builder};
+use common::reqwest_client::get_client_builder;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
@@ -177,9 +177,10 @@ pub async fn refresh_id_token(refresh_token: String) -> Result<V1TokenResponse, 
 }
 
 pub async fn get_id_token(tokens: &AccountTokens) -> String {
-	if SystemTime::now() + Duration::from_secs(token) {
-
-	}
+	// if SystemTime::now() + Duration::from_secs(token) {
+	//
+	// }
+	todo!("am lazy")
 }
 
 pub async fn generate<U: Into<String>, P: Into<String>>(
