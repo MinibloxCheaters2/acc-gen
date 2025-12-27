@@ -3,11 +3,12 @@ use common::logging::init_logger;
 use miniblox::create_with_token;
 use tokio::signal::ctrl_c;
 use tokio::time::interval;
-use tracing::error;
+use tracing::{error, warn};
 use common::format_random::format_random;
 use config::miniblox::USERNAME_FORMAT as MB_FMT;
 use config::generator::INTERVAL;
 use cg_token_pool::TokenPool;
+use common::debugging::DEBUG;
 
 /// the color is grabbed from the color of the theme-color meta from the miniblox page
 const MINIBLOX_COLOR: (u8, u8, u8) = (96, 69, 160);
@@ -29,6 +30,12 @@ async fn main() {
 		"Miniblox".custom_color(MINIBLOX_COLOR).bold(),
 		"generator".green().bold()
 	);
+	if DEBUG {
+		warn!("Debug mode is ENABLED!");
+		warn!("certificates will be IGNORED and non-miniblox traffic will be proxied via https://localhost:8080");
+		warn!("You can disable it in [path to account gen]/common/debugging.rs");
+		warn!("and change `const DEBUG: bool = true;` to `const DEBUG: bool = false;`")
+	}
 	let mut int = interval(INTERVAL);
 	let tp = TokenPool::new();
 	loop {

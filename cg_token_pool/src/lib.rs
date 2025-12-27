@@ -6,7 +6,7 @@ use std::time::{Duration, SystemTime};
 use tokio::task::JoinSet;
 use common::format_random::format_random;
 use common::password::generate_password;
-use crazy_games::{generate, get_user_token};
+use crazy_games::{generate, get_user_token, GenerateError};
 use config::crazy_games::{PASSWORD_GEN_CONFIG, USERNAME_FORMAT};
 
 pub const MINIBLOX_GAME_ID: &str = "22556";
@@ -32,16 +32,16 @@ struct TokenPoolInner {
 }
 
 /// Makes a CrazyGames token and gets a user token specifically for Miniblox.
-async fn get_miniblox_token() -> (String, u64) {
+async fn get_miniblox_token() -> Result<(String, u64), GenerateError> {
 	let acc = generate(
 		format_random(USERNAME_FORMAT),
 		generate_password(PASSWORD_GEN_CONFIG)
-	).await;
-	get_user_token(
+	).await?;
+	Ok(get_user_token(
 		acc.tokens.id_token,
 		MINIBLOX_GAME_ID.into(),
 		Some(MINIBLOX_IFRAME_URL.into())
-	).await
+	).await)
 }
 
 impl TokenPool {
@@ -49,7 +49,7 @@ impl TokenPool {
 		let inner = Arc::new(Mutex::new(TokenPoolInner {
 			tokens: Vec::new(),
 			min_tokens: 10,
-			max_uses: 2,
+			max_uses: 1,
 		}));
 
 		let notify = Arc::new(Notify::new());
@@ -90,7 +90,7 @@ impl TokenPool {
 		for i in 0..needed {
 			let permit = semaphore.clone().acquire_owned().await.unwrap();
 			join_set.spawn(async move {
-				let token = get_miniblox_token().await;
+				let token = get_miniblox_token().await.expect("Failed to get miniblox token");
 				drop(permit); // Release semaphore as soon as task finishes
 				token
 			});
@@ -130,7 +130,7 @@ impl TokenPool {
 
 				// Fill up to minimum
 				while guard.tokens.len() < min_tokens {
-					let user_token = get_miniblox_token().await;
+					let user_token = get_miniblox_token().await.expect("Failed to get miniblox token");
 					let (new_token, expires_in) = user_token;
 					guard.tokens.push((new_token, ExpireInfo {
 						expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),

@@ -4,6 +4,8 @@
 pub mod header_builder;
 #[cfg(feature = "reqwest_util")]
 pub mod headers;
+#[cfg(feature = "reqwest_util")]
+pub mod reqwest_client;
 #[cfg(feature = "logging")]
 pub mod logging;
 
@@ -12,3 +14,5 @@ pub mod password;
 
 #[cfg(feature = "format_random")]
 pub mod format_random;
+
+pub mod debugging;

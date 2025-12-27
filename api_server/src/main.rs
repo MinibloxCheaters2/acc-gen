@@ -3,24 +3,19 @@
 //! (which defaults to 8000)
 //! the /v{x} routes aren't grouped, each route is versioned on its own.
 
-use axum::{
-	routing::get,
-	Router, Json,
-	response::IntoResponse,
-	http::StatusCode,
-};
 use axum::routing::head;
-use serde_json::{json, Value};
+use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
+use common::{format_random::format_random, logging::init_logger, password::generate_password};
+use config::{
+	api_server::PORT, crazy_games::PASSWORD_GEN_CONFIG, crazy_games::USERNAME_FORMAT as CG_FMT,
+	miniblox::USERNAME_FORMAT as MB_FMT,
+};
+use crazy_games::{Account, GenerateError, generate};
+use miniblox::{CrazyGamesCreationOptions, create};
+use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
 use tracing::info;
-use config::{
-	crazy_games::USERNAME_FORMAT as CG_FMT, miniblox::USERNAME_FORMAT as MB_FMT,
-	crazy_games::PASSWORD_GEN_CONFIG, api_server::PORT
-};
-use common::{format_random::format_random, password::generate_password, logging::init_logger};
-use crazy_games::{generate, Account};
-use miniblox::{create, CrazyGamesCreationOptions};
 
 async fn respond(b: Value) -> impl IntoResponse {
 	respond_with_status(StatusCode::CREATED, b).await
@@ -37,16 +32,20 @@ async fn respond_with_status(sc: StatusCode, b: Value) -> impl IntoResponse {
 /// V2 will later on add data so you can show the user what happened.
 // #[deprecated(note = "replaced by /v2/generate/miniblox")]
 async fn generate_miniblox_v1() -> impl IntoResponse {
-	let data = create(format_random(MB_FMT), CrazyGamesCreationOptions {
-		name: format_random(CG_FMT),
-		password: generate_password(PASSWORD_GEN_CONFIG)
-	}).await;
+	let data = create(
+		format_random(MB_FMT),
+		CrazyGamesCreationOptions {
+			name: format_random(CG_FMT),
+			password: generate_password(PASSWORD_GEN_CONFIG),
+		},
+	)
+	.await;
 
 	let response = if let Ok(acc) = data {
 		let body = json!({
-        "name": acc.name,
-        "session": acc.session
-    });
+			"name": acc.name,
+			"session": acc.session
+		});
 		(StatusCode::CREATED, Json(body))
 	} else {
 		(StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})))
@@ -55,11 +54,21 @@ async fn generate_miniblox_v1() -> impl IntoResponse {
 	response
 }
 
-async fn gen_crazy_games() -> Account {
+async fn gen_crazy_games_v1() -> Account {
 	generate(
 		format_random(CG_FMT),
 		generate_password(PASSWORD_GEN_CONFIG),
-	).await
+	)
+	.await
+	.expect("Failed to generate crazy games account")
+}
+
+async fn gen_crazy_games_v2() -> Result<Account, GenerateError> {
+	generate(
+		format_random(CG_FMT),
+		generate_password(PASSWORD_GEN_CONFIG),
+	)
+	.await
 }
 
 /// # GET /v1/generate/crazygames
@@ -82,12 +91,12 @@ async fn gen_crazy_games() -> Account {
 /// }
 /// ```
 async fn generate_crazygames_v1() -> impl IntoResponse {
-	let d = gen_crazy_games().await;
+	let d = gen_crazy_games_v1().await;
 	let response = json!({
-        "email": d.email,
-        "password": d.password,
-        "idToken": d.tokens.id_token
-    });
+		"email": d.email,
+		"password": d.password,
+		"idToken": d.tokens.id_token
+	});
 	respond(response).await
 }
 
@@ -107,7 +116,7 @@ async fn generate_crazygames_v1() -> impl IntoResponse {
 /// }
 /// ```
 async fn generate_crazygames_v2() -> impl IntoResponse {
-	let d = gen_crazy_games().await;
+	let d = gen_crazy_games_v1().await;
 	respond(json!({
 		"email": d.email,
 		"password": d.password,
@@ -116,7 +125,35 @@ async fn generate_crazygames_v2() -> impl IntoResponse {
 			"id_token_expires_at": d.tokens.id_token_expires_at,
 			"refresh_token": d.tokens.refresh_token,
 		}
-	})).await
+	}))
+	.await
+}
+
+async fn generate_crazygames_v3() -> impl IntoResponse {
+	let r = gen_crazy_games_v2().await;
+	match r {
+		Ok(acc) => {
+			respond(json!({
+				"status": "success",
+				"account": {
+					"email": acc.email,
+					"password": acc.password,
+					"tokens": {
+						"id_token": acc.tokens.id_token,
+						"id_token_expires_at": acc.tokens.id_token_expires_at,
+						"refresh_token": acc.tokens.refresh_token,
+					}
+				},
+			}))
+			.await
+		}
+		Err(e) => {
+			respond(json!({
+				"status": "error",
+				"error": format!("{e:#?}")
+			})).await
+		}
+	}
 }
 
 /// # HEAD /v1/test
@@ -151,13 +188,15 @@ async fn main() {
 		.route("/v1/generate/crazygames", get(generate_crazygames_v1))
 		.route("/v2/generate/crazygames", get(generate_crazygames_v2))
 		// .route("/v2/generate/miniblox", get(generate_miniblox_v2))
-		// .route("/v3/generate/crazygames", get(generate_crazygames_v3))
+		.route("/v3/generate/crazygames", get(generate_crazygames_v3))
 		// "meta" routes that don't do or modify anything
 		.route("/v1/test", head(test_v1))
 		// .route("/v1/meta", get(meta_v1))
 		.layer(CorsLayer::permissive());
 
 	info!("🚀 Listening on http://localhost:{PORT}");
-	let listener = TcpListener::bind(format!("0.0.0.0:{}", PORT)).await.unwrap();
+	let listener = TcpListener::bind(format!("0.0.0.0:{}", PORT))
+		.await
+		.unwrap();
 	axum::serve(listener, app).await.unwrap();
 }

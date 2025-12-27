@@ -14,7 +14,6 @@ use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
-use tracing::{error, info};
 use common::format_random::format_random;
 use common::headers::get_browser_headers;
 use crate::queries::update_user_profile::{UpdateUserInput};
@@ -23,10 +22,15 @@ use crate::queries::send_email_verification::SendEmailVerificationInput;
 use crate::queries::user_data::ClusterInput;
 use crate::constants::CLIENT_TYPE;
 use crate::shared::u;
-use config::crazy_games::{DO_EMAIL_VERIFICATION, EMAIL_FORMAT};
+use config::crazy_games::EMAIL_FORMAT;
+#[cfg(feature = "email_verification")]
+use config::crazy_games::DO_EMAIL_VERIFICATION;
+#[cfg(feature = "email_verification")]
 use mail::MailAPI;
+#[cfg(feature = "email_verification")]
 use crate::email_verification::do_verification;
 use handlers::crazy_games::on_account_generated;
+use common::reqwest_client::get_client_builder;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
@@ -96,9 +100,7 @@ async fn get_user_tok(id_token: String, game_id: String, iframe_url: Option<Stri
 	-> user_token::ResponseData {
 	let headers = get_headers();
 	let client = CLIENT.get_or_init(|| {
-		Client::builder()
-			// .proxy(Proxy::https("https://localhost:8080").unwrap())
-			// .danger_accept_invalid_certs(true)
+		get_client_builder()
 			.default_headers(headers.clone())
 			.build()
 			.expect("Failed to build client for crazy games generator")
@@ -125,22 +127,33 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 	(a.token, a.expires_in as u64)
 }
 
+#[derive(Debug)]
+pub enum GenerateError {
+	ReqwestError(reqwest::Error),
+}
+
+impl From<reqwest::Error> for GenerateError {
+	fn from(err: reqwest::Error) -> Self { GenerateError::ReqwestError(err) }
+}
+
 pub async fn generate<U: Into<String>, P: Into<String>>(
 	uname: U,
 	p: P
-) -> Account {
+) -> Result<Account, GenerateError> {
 	let username = &uname.into();
 	let password = &p.into();
+	#[cfg(feature = "email_verification")]
 	let mailbox = if DO_EMAIL_VERIFICATION {
 		Some(MailAPI::get_mailbox().await.expect("Failed to get mailbox"))
 	} else { None };
+	#[cfg(feature = "email_verification")]
+	let email = &format_random(EMAIL_FORMAT);
+	#[cfg(not(feature = "email_verification"))]
 	let email = &format_random(EMAIL_FORMAT);
 	let headers = get_headers();
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
-		Client::builder()
-			// .proxy(Proxy::https("https://localhost:8080").unwrap())
-			// .danger_accept_invalid_certs(true)
+		get_client_builder()
 			.default_headers(headers.clone())
 			.build()
 			.expect("Failed to build client for crazy games generator")
@@ -155,12 +168,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			("identifier", email.as_str()),
 		]))
 		.send()
-		.await
-		.expect(
-			format!("Failed to create auth URI for {}", username)
-				.as_str()
-				.into(),
-		);
+		.await?;
 
 	let res = client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:signUp"))
 		.json(&AccountsSignUpRequest {
@@ -170,11 +178,11 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			password: password.clone()
 		})
 		.send()
-		.await
-		.expect(format!("Failed to sign up account for {}", username).as_str())
+		.await?;
+
+	let res = res
 		.json::<SignUpResponse>()
-		.await
-		.expect(format!("Failed to parse JSON response for {}", username).as_str());
+		.await?;
 
 	let bearer_auth = format!("Bearer {}", res.id_token);
 
@@ -183,8 +191,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			("idToken", &res.id_token)
 		]))
 		.send()
-		.await
-		.expect(format!("Failed to send lookup account response for {}", username).as_str());
+		.await?;
 
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
@@ -194,8 +201,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			}
 		}))
 		.send()
-		.await
-		.expect(format!("Failed to send user data query for {}", username).as_str());
+		.await?;
 
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
@@ -207,8 +213,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			}
 		}))
 		.send()
-		.await
-		.expect(format!("Failed setting country code to US for {}", username).as_str());
+		.await?;
 
 
 	client.post(GQL_ENDPOINT)
@@ -219,22 +224,24 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			}
 		}))
 		.send()
-		.await
-		.expect(format!("Failed sending email verification for {}", username).as_str());
-	
-	if let Some(mailbox) = mailbox && DO_EMAIL_VERIFICATION {
-		tokio::spawn((async || {
-			if let Err(e) = do_verification(mailbox).await {
-				error!("Failed email verification: {e}");
-			} else {
-				info!("Verified email!");
-			}
-		})());
+		.await?;
+
+	#[cfg(feature = "email_verification")]
+	{
+		if let Some(mailbox) = mailbox && DO_EMAIL_VERIFICATION {
+			tokio::spawn((async || {
+				if let Err(e) = do_verification(mailbox).await {
+					eprintln!("Failed email verification: {e}");
+				} else {
+					println!("Verified email!");
+				}
+			})());
+		}
 	}
 
 	on_account_generated(&username, email, password, &res.refresh_token);
 
-	Account {
+	Ok(Account {
 		email: email.clone(),
 		password: password.clone(),
 		tokens: AccountTokens {
@@ -242,5 +249,5 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 			id_token: res.id_token,
 			id_token_expires_at: res.expires_in.parse::<i64>().expect(format!("Failed to parse {}", res.expires_in).as_str()),
 		},
-	}
+	})
 }

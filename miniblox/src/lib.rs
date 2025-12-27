@@ -2,7 +2,7 @@
 //! This handles generation / creation of Miniblox accounts.
 
 use reqwest::{Client, Proxy, StatusCode, Url};
-use crazy_games::{generate, get_user_token};
+use crazy_games::{generate, get_user_token, GenerateError};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
 use tracing::info;
@@ -49,6 +49,7 @@ pub enum CreateError {
 	/// (status code, request body)
 	Server((StatusCode, String))
 }
+
 impl From<reqwest::Error> for CreateError {
 	fn from(e: reqwest::Error) -> Self { CreateError::Reqwest(e) }
 }
@@ -96,17 +97,30 @@ pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 	}
 }
 
+#[derive(Debug)]
+pub enum ExtendedCreateError {
+	Normal(CreateError),
+	CrazyGamesGenerateFail(GenerateError)
+}
+
+impl From<CreateError> for ExtendedCreateError {
+	fn from(value: CreateError) -> Self { ExtendedCreateError::Normal(value) }
+}
+impl From<GenerateError> for ExtendedCreateError {
+	fn from(value: GenerateError) -> Self { ExtendedCreateError::CrazyGamesGenerateFail(value) }
+}
+
 pub async fn create(
 	name: String,
 	options: CrazyGamesCreationOptions
-) -> Result<Account, CreateError> {
+) -> Result<Account, ExtendedCreateError> {
 	info!("Creating account {name}:");
 	let opt = &options;
-	let acc = &generate(opt.name.clone(), opt.password.clone()).await;
+	let acc = &generate(opt.name.clone(), opt.password.clone()).await?;
 	let token = get_user_token(
 		acc.tokens.id_token.clone(),
 		MINIBLOX_GAME_ID.into(),
 		Some(MINIBLOX_IFRAME_URL.into())
 	).await;
-	create_with_token(name, token.0).await
+	create_with_token(name, token.0).await.map_err(Into::into)
 }
