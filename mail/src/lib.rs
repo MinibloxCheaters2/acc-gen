@@ -46,6 +46,7 @@ struct RawFullMessage {
     #[allow(unused)]
     body_preview: String,
     body_html: String,
+    #[allow(unused)]
     attachments_count: u32,
     attachments: Vec<serde_json::Value>,
     created_at: String,  // ISO 8601
