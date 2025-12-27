@@ -199,3 +199,6 @@ impl TokenPool {
 		inner.tokens.iter().filter(|(_, uses)| uses.remaining_uses > 0).count()
 	}
 }
+impl Default for TokenPool {
+	fn default() -> Self { Self::new() }
+}

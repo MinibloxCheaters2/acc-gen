@@ -31,6 +31,7 @@ async fn respond_with_status(sc: StatusCode, b: Value) -> impl IntoResponse {
 /// If an error happens, an internal server error is returned with an empty body.
 /// V2 will later on add data so you can show the user what happened.
 // #[deprecated(note = "replaced by /v2/generate/miniblox")]
+#[allow(dead_code)]
 async fn generate_miniblox_v1() -> impl IntoResponse {
 	let data = create(
 		format_random(MB_FMT),
@@ -41,7 +42,7 @@ async fn generate_miniblox_v1() -> impl IntoResponse {
 	)
 	.await;
 
-	let response = if let Ok(acc) = data {
+	if let Ok(acc) = data {
 		let body = json!({
 			"name": acc.name,
 			"session": acc.session
@@ -49,9 +50,7 @@ async fn generate_miniblox_v1() -> impl IntoResponse {
 		(StatusCode::CREATED, Json(body))
 	} else {
 		(StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})))
-	};
-
-	response
+	}
 }
 
 async fn gen_crazy_games_v1() -> Account {
@@ -174,6 +173,7 @@ async fn test_v1() -> impl IntoResponse {
 ///
 /// An endpoint which gives data about this account generator instance (it currently just returns **204 NO_CONTENT**).
 /// TODO: what should this return? please tell me in the discussions
+#[allow(dead_code)]
 async fn meta_v1() -> impl IntoResponse {
 	StatusCode::NO_CONTENT
 }

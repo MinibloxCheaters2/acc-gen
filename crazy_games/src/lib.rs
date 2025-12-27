@@ -48,7 +48,7 @@ pub struct Account {
 
 impl Display for Account {
 	fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-		Ok(f.write_str(format!("{}:{}", self.email, self.password).as_str())?)
+		f.write_str(format!("{}:{}", self.email, self.password).as_str())
 	}
 }
 
@@ -174,7 +174,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		.json(&AccountsSignUpRequest {
 			return_secure_token: true,
 			client_type: CLIENT_TYPE.into(),
-			email: email.clone().into(),
+			email: email.clone(),
 			password: password.clone()
 		})
 		.send()
@@ -229,17 +229,17 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	#[cfg(feature = "email_verification")]
 	{
 		if let Some(mailbox) = mailbox && DO_EMAIL_VERIFICATION {
-			tokio::spawn((async || {
+			tokio::spawn(async {
 				if let Err(e) = do_verification(mailbox).await {
 					eprintln!("Failed email verification: {e}");
 				} else {
 					println!("Verified email!");
 				}
-			})());
+			});
 		}
 	}
 
-	on_account_generated(&username, email, password, &res.refresh_token);
+	on_account_generated(username, email, password, &res.refresh_token);
 
 	Ok(Account {
 		email: email.clone(),

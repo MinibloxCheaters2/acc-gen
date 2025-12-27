@@ -14,7 +14,7 @@ static PROXIES: OnceLock<Vec<Proxy>> = OnceLock::new();
 
 async fn get_or_init_proxies<'a>() -> &'a Vec<Proxy> {
     let px_o = PROXIES.get();
-    if let None = px_o {
+    if px_o.is_none() {
         let v = proxies().await;
         PROXIES.get_or_init(|| v);
     }

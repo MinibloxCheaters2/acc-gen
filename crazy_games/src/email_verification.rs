@@ -15,10 +15,11 @@ pub fn is_verification_email(msg: &MiniMessage) -> bool {
 pub async fn wait_for_verification_email(mailbox: &Mailbox, poll_interval_ms: u64) -> Result<MiniMessage, Box<dyn std::error::Error>> {
     loop {
         let messages = mailbox.get_messages().await?;
-        if !messages.is_empty() {
-            if let Some(x) = messages.iter().find(|m| is_verification_email(m)) {
-                return Ok(x.clone());
-            }
+        if !messages.is_empty()
+            && let Some(x) = messages
+            .iter()
+            .find(|m| is_verification_email(m)) {
+            return Ok(x.clone());
         }
         println!("Waiting for verification email... (checking every {}ms)", poll_interval_ms);
         sleep(Duration::from_millis(poll_interval_ms)).await;
@@ -28,7 +29,7 @@ pub async fn wait_for_verification_email(mailbox: &Mailbox, poll_interval_ms: u6
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OobCode {
-    oob_code: String
+    oob_code: String,
 }
 
 pub async fn do_verification(mailbox: Mailbox) -> Result<(), Box<dyn std::error::Error>> {
