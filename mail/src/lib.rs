@@ -20,6 +20,7 @@ struct GetMailboxResponse {
 
 #[derive(Debug, Deserialize)]
 struct GetMessagesResponse {
+    #[allow(unused)]
     mailbox: String,
     messages: Vec<RawMiniMessage>,
 }
@@ -42,6 +43,7 @@ struct RawFullMessage {
     received_at: i64,  // Unix timestamp in milliseconds
     from: String,
     subject: String,
+    #[allow(unused)]
     body_preview: String,
     body_html: String,
     attachments_count: u32,
@@ -123,7 +125,7 @@ impl From<(RawMiniMessage, &String)> for MiniMessage {
             received_at,
             from: raw.from,
             subject: raw.subject,
-            auth: None,
+            auth: Some(auth.clone()),
         }
     }
 }
