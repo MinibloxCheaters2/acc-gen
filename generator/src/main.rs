@@ -1,13 +1,11 @@
 use colored::Colorize;
 use common::logging::init_logger;
-use miniblox::{create, create_with_token, CrazyGamesCreationOptions};
+use miniblox::create_with_token;
 use tokio::signal::ctrl_c;
 use tokio::time::interval;
 use tracing::error;
 use common::format_random::format_random;
-use common::password::generate_password;
 use config::miniblox::USERNAME_FORMAT as MB_FMT;
-use config::crazy_games::PASSWORD_GEN_CONFIG;
 use config::generator::INTERVAL;
 use cg_token_pool::TokenPool;
 
