@@ -16,8 +16,8 @@ async fn run(tp: &TokenPool) {
 	let r = format_random(MB_FMT);
 	let token = tp.get_token().await;
 	let acc = create_with_token(r, token).await;
-	if let Err(_) = acc {
-		error!("Failed to generate account!");
+	if let Err(e) = acc {
+		error!("Failed to generate account: {e:#?}");
 	}
 }
 

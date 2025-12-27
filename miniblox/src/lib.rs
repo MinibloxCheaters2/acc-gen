@@ -1,11 +1,11 @@
 //! # Miniblox
 //! This handles generation / creation of Miniblox accounts.
 
-use reqwest::{Client, Proxy, Url};
+use reqwest::{Client, Proxy, StatusCode, Url};
 use crazy_games::{generate, get_user_token};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
-use tracing::{error, info};
+use tracing::info;
 use handlers::miniblox::on_acc_generated;
 use proxy_plus::random_proxy;
 
@@ -43,14 +43,24 @@ struct R {
 	session: String
 }
 
+#[derive(Debug)]
+pub enum CreateError {
+	Reqwest(reqwest::Error),
+	/// (status code, request body)
+	Server((StatusCode, String))
+}
+impl From<reqwest::Error> for CreateError {
+	fn from(e: reqwest::Error) -> Self { CreateError::Reqwest(e) }
+}
+
 pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 	name: N,
 	token: T
-) -> Result<Account, ()> {
+) -> Result<Account, CreateError> {
 	let name = name.into();
 	let token = token.into();
 	let u: Url = random_proxy().await.into();
-	let px = Proxy::all(u).unwrap();
+	let px = Proxy::all(u)?;
 
 	let cl = Client::builder()
 		.proxy(px)
@@ -69,8 +79,7 @@ pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 			nonce: "proof?".into()
 		})
 		.send()
-		.await
-		.expect("Failed to send request to sign up using crazy games token");
+		.await?;
 
 	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.
 	if res.status().is_success() {
@@ -83,15 +92,14 @@ pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 			session,
 		})
 	} else {
-		error!("error: {} {}", res.status(), res.text().await.unwrap());
-		Err(())
+		Err(CreateError::Server((res.status(), res.text().await?)))
 	}
 }
 
 pub async fn create(
 	name: String,
 	options: CrazyGamesCreationOptions
-) -> Result<Account, ()> {
+) -> Result<Account, CreateError> {
 	info!("Creating account {name}:");
 	let opt = &options;
 	let acc = &generate(opt.name.clone(), opt.password.clone()).await;
