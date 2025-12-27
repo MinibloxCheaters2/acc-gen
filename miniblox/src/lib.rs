@@ -100,5 +100,5 @@ pub async fn create(
 		MINIBLOX_GAME_ID.into(),
 		Some(MINIBLOX_IFRAME_URL.into())
 	).await;
-	create_with_token(name, token.user_token.token).await
+	create_with_token(name, token.0).await
 }

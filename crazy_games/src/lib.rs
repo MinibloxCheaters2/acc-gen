@@ -92,10 +92,9 @@ fn get_headers<'a>() -> &'a HeaderMap {
 	})
 }
 
-pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Option<String>)
+async fn get_user_tok(id_token: String, game_id: String, iframe_url: Option<String>)
 	-> user_token::ResponseData {
 	let headers = get_headers();
-	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
 		Client::builder()
 			// .proxy(Proxy::https("https://localhost:8080").unwrap())
@@ -119,6 +118,11 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 		.await
 		.expect("Failed to parse GraphQL response to get user token")
 		.data
+}
+
+pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Option<String>) -> (String, u64) {
+	let a = get_user_tok(id_token, game_id, iframe_url).await.user_token;
+	(a.token, a.expires_in as u64)
 }
 
 pub async fn generate<U: Into<String>, P: Into<String>>(

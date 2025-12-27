@@ -1,7 +1,9 @@
 // all CatGPT code other than the generation part, which is specific to CrazyGames.
 use std::sync::Arc;
-use tokio::sync::{Mutex, Notify};
-use tokio::time::{sleep, Duration};
+use tokio::sync::{Mutex, Notify, Semaphore};
+use tokio::time::sleep;
+use std::time::{Duration, SystemTime};
+use tokio::task::JoinSet;
 use common::format_random::format_random;
 use common::password::generate_password;
 use crazy_games::{generate, get_user_token};
@@ -16,14 +18,21 @@ pub struct TokenPool {
 	notify: Arc<Notify>,
 }
 
+type Uses = u8; // I think you don't need more than ~256 uses...
+
+struct ExpireInfo {
+	remaining_uses: Uses,
+	expires_at_time: SystemTime
+}
+
 struct TokenPoolInner {
-	tokens: Vec<(String, u32)>, // (token, remaining_uses)
+	tokens: Vec<(String, ExpireInfo)>, // (token, expire_info)
 	min_tokens: usize,
-	max_uses: u32,
+	max_uses: Uses,
 }
 
 /// Makes a CrazyGames token and gets a user token specifically for Miniblox.
-async fn get_miniblox_token() -> String {
+async fn get_miniblox_token() -> (String, u64) {
 	let acc = generate(
 		format_random(USERNAME_FORMAT),
 		generate_password(PASSWORD_GEN_CONFIG)
@@ -32,7 +41,7 @@ async fn get_miniblox_token() -> String {
 		acc.tokens.id_token,
 		MINIBLOX_GAME_ID.into(),
 		Some(MINIBLOX_IFRAME_URL.into())
-	).await.user_token.token
+	).await
 }
 
 impl TokenPool {
@@ -40,7 +49,7 @@ impl TokenPool {
 		let inner = Arc::new(Mutex::new(TokenPoolInner {
 			tokens: Vec::new(),
 			min_tokens: 10,
-			max_uses: 3,
+			max_uses: 2,
 		}));
 
 		let notify = Arc::new(Notify::new());
@@ -64,16 +73,42 @@ impl TokenPool {
 	}
 
 	async fn fill_if_needed(&self) {
+		let needed = {
+			let inner = self.inner.lock().await;
+			inner.min_tokens.saturating_sub(inner.tokens.len())
+		};
+
+		if needed == 0 {
+			self.notify.notify_waiters();
+			return;
+		}
+
+		const MAX_CONCURRENT: usize = 5;
+		let semaphore = Arc::new(Semaphore::new(MAX_CONCURRENT));
+		let mut join_set = JoinSet::new();
+
+		for _ in 0..needed {
+			let permit = semaphore.clone().acquire_owned().await.unwrap();
+			join_set.spawn(async move {
+				let token = get_miniblox_token().await;
+				drop(permit); // Release semaphore as soon as task finishes
+				token
+			});
+		}
+
+		let mut results = Vec::with_capacity(needed);
+		while let Some(res) = join_set.join_next().await {
+			results.push(res.expect("token generation task panicked"));
+		}
+
 		{
 			let mut inner = self.inner.lock().await;
-			while inner.tokens.len() < inner.min_tokens {
-				eprintln!("{}/{}", inner.tokens.len(), inner.min_tokens);
-				let new_token = get_miniblox_token().await;
-				let max_uses = (&inner).max_uses;
-				{
-					let toks = &mut inner.tokens;
-					toks.push((new_token, max_uses));
-				}
+			let max_uses = inner.max_uses;
+			for (new_token, expires_in) in results {
+				inner.tokens.push((new_token, ExpireInfo {
+					remaining_uses: max_uses,
+					expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
+				}));
 			}
 		}
 
@@ -91,12 +126,16 @@ impl TokenPool {
 				let mut guard = inner.lock().await;
 
 				// Remove exhausted tokens
-				guard.tokens.retain(|&(_, uses)| uses > 0);
+				guard.tokens.retain(|(_, uses)| uses.remaining_uses > 0);
 
 				// Fill up to minimum
 				while guard.tokens.len() < min_tokens {
-					let new_token = get_miniblox_token().await;
-					guard.tokens.push((new_token, max_uses));
+					let user_token = get_miniblox_token().await;
+					let (new_token, expires_in) = user_token;
+					guard.tokens.push((new_token, ExpireInfo {
+						expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
+						remaining_uses: max_uses
+					}));
 				}
 			}
 
@@ -113,13 +152,14 @@ impl TokenPool {
 
 			if !inner.tokens.is_empty() {
 				// Sort by remaining uses descending → prefer fresher tokens
-				inner.tokens.sort_by(|a, b| b.1.cmp(&a.1));
+				inner.tokens.sort_by(|a, b| b.1.remaining_uses.cmp(&a.1.remaining_uses));
 
 				let token = inner.tokens[0].0.clone();
-				inner.tokens[0].1 -= 1;
+				let mut remaining_uses = inner.tokens[0].1.remaining_uses;
+				remaining_uses -= 1;
 
 				// If we just used the last use → notify maintenance
-				if inner.tokens[0].1 == 0 {
+				if remaining_uses == 0 {
 					drop(inner); // release lock before notify
 					self.notify.notify_one();
 				}
@@ -140,12 +180,13 @@ impl TokenPool {
 			return None;
 		}
 
-		inner.tokens.sort_by(|a, b| b.1.cmp(&a.1));
+		inner.tokens.sort_by(|a, b| b.1.remaining_uses.cmp(&a.1.remaining_uses));
 
 		let token = inner.tokens[0].0.clone();
-		inner.tokens[0].1 -= 1;
+		let mut remaining_uses = inner.tokens[0].1.remaining_uses;
+		remaining_uses -= 1;
 
-		if inner.tokens[0].1 == 0 {
+		if remaining_uses == 0 {
 			drop(inner);
 			self.notify.notify_one();
 		}
@@ -155,6 +196,6 @@ impl TokenPool {
 
 	pub async fn available_count(&self) -> usize {
 		let inner = self.inner.lock().await;
-		inner.tokens.iter().filter(|&&(_, uses)| uses > 0).count()
+		inner.tokens.iter().filter(|(_, uses)| uses.remaining_uses > 0).count()
 	}
 }

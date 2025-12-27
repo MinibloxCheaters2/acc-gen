@@ -5,7 +5,7 @@
 			"type": "cppdbg",
 			"request": "launch",
 			"name": "Debug (Generator)",
-			"program": "${workspaceRoot}/target/debug/gen",
+			"program": "${workspaceRoot}/target/debug/generator",
 			"args": [],
 			"cwd": "${workspaceRoot}"
 		},
