@@ -3,7 +3,6 @@ use reqwest::Client;
 use std::time::Duration;
 use serde::Serialize;
 use tokio::time::sleep;
-use tracing::{error, info};
 use mail::{Mailbox, MiniMessage};
 use crate::headers::get_firebase_headers;
 use crate::shared::u;
@@ -37,10 +36,10 @@ pub async fn do_verification(mailbox: Mailbox) -> Result<(), Box<dyn std::error:
         .default_headers(get_firebase_headers())
         .build()?;
 
-    info!("Waiting for CrazyGames verification email...");
+    eprintln!("Waiting for CrazyGames verification email...");
     let verification_msg = wait_for_verification_email(&mailbox, 2000).await?;
 
-    info!("Verification email found! Fetching full content...");
+    eprintln!("Verification email found! Fetching full content...");
     let full = verification_msg.fetch(&client).await?;
 
     let re = Regex::new(include_str!("./regex.txt"))?;
@@ -50,7 +49,7 @@ pub async fn do_verification(mailbox: Mailbox) -> Result<(), Box<dyn std::error:
         let oob_code = &captures[1];
         // let link_id = &captures[2]; // not needed
 
-        info!("Found oobCode, verifying email with Firebase...");
+        eprintln!("Found oobCode, verifying email with Firebase...");
 
         let body = OobCode {
             oob_code: oob_code.to_string(),
@@ -72,9 +71,9 @@ pub async fn do_verification(mailbox: Mailbox) -> Result<(), Box<dyn std::error:
         //     println!("Response: {}", resp);
         // }
     } else {
-        error!("Could not find verification link in email body.");
+        eprintln!("Could not find verification link in email body.");
         // Optional: print snippet for debugging
-        println!("Body preview: {}", &html[..html.len().min(500)]);
+        eprintln!("Body preview: {}", &html[..html.len().min(500)]);
     }
 
     Ok(())

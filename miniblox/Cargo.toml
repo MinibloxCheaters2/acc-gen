@@ -9,6 +9,5 @@ common = { workspace = true, features = ["reqwest_util", "logging"] }
 crazy_games = { path = "../crazy_games" }
 serde = { version = "1.0.228", features = ["derive"] }
 proxy-plus = { path = "../proxy-plus" }
-tracing.workspace = true
 handlers = { path = "../handlers", features = ["miniblox"] }
 tokio = { version = "1" }

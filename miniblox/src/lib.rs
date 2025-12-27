@@ -5,7 +5,6 @@ use reqwest::{Client, Proxy, StatusCode, Url};
 use crazy_games::{generate, get_user_token, GenerateError};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
-use tracing::info;
 use handlers::miniblox::on_acc_generated;
 use proxy_plus::random_proxy;
 
@@ -114,7 +113,6 @@ pub async fn create(
 	name: String,
 	options: CrazyGamesCreationOptions
 ) -> Result<Account, ExtendedCreateError> {
-	info!("Creating account {name}:");
 	let opt = &options;
 	let acc = &generate(opt.name.clone(), opt.password.clone()).await?;
 	let token = get_user_token(
