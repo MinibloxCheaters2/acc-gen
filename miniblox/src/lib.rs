@@ -9,6 +9,10 @@ use tracing::{error, info};
 use handlers::miniblox::on_acc_generated;
 use proxy_plus::random_proxy;
 
+pub const MINIBLOX_GAME_ID: &str = "22556";
+pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
+pub const DEFAULT_CRAZY_GAMES_PASSWORD: &str = "";
+
 /// a Miniblox account.
 pub struct Account {
 	/// The name of this account
@@ -38,10 +42,6 @@ struct SignupBody {
 struct R {
 	session: String
 }
-
-pub const MINIBLOX_GAME_ID: &str = "22556";
-pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
-pub const DEFAULT_CRAZY_GAMES_PASSWORD: &str = "";
 
 pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 	name: N,

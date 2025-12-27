@@ -41,15 +41,15 @@ pub mod crazy_games {
 pub mod generator {
 	use std::time::Duration;
 
-	const MILLIS_PER_SEC: u64 = 1_000;
-
-	/// Duration::from_secs but it supports decimals while still being `const`
-	const fn secs_to_duration(secs: f32) -> Duration {
-		Duration::from_millis((secs * MILLIS_PER_SEC as f32).floor() as u64)
-	}
+	// const MILLIS_PER_SEC: u64 = 1_000;
+	//
+	// /// Duration::from_secs but it supports decimals while still being `const`
+	// const fn secs_to_duration(secs: f32) -> Duration {
+	// 	Duration::from_millis((secs * MILLIS_PER_SEC as f32).floor() as u64)
+	// }
 
 	/// Interval between creating new accounts
-	pub const INTERVAL: Duration = Duration::from_millis(55);
+	pub const INTERVAL: Duration = Duration::from_millis(1);
 }
 
 #[cfg(feature = "api_server")]

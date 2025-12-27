@@ -12,3 +12,4 @@ tokio = { workspace = true, features = ["signal"] }
 colored = "3"
 config = { workspace = true, features = ["miniblox", "gen", "crazy_games"] }
 tracing.workspace = true
+cg_token_pool = { path = "../cg_token_pool" }

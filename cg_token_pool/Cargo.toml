@@ -1,0 +1,10 @@
+[package]
+name = "cg_token_pool"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { workspace = true, features = ["time", "sync"] }
+crazy_games = { path = "../crazy_games" }
+common = { workspace = true, features = ["format_random", "password"] }
+config = { workspace = true, features = ["crazy_games"] }
