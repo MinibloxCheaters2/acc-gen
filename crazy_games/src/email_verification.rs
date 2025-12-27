@@ -55,21 +55,12 @@ pub async fn do_verification(mailbox: Mailbox) -> Result<(), Box<dyn std::error:
             oob_code: oob_code.to_string(),
         };
 
-        let resp = client
+        client
             .post(u("https://identitytoolkit.googleapis.com/v1/accounts:update"))
             .headers(get_firebase_headers())
             .json(&body)
             .send()
-            .await?
-            .text()
             .await?;
-
-        // if resp.get("emailVerified").and_then(|v| v.as_bool()) == Some(true) {
-        //     println!("Successfully verified email!");
-        // } else {
-        //     println!("Failed to verify email.");
-        //     println!("Response: {}", resp);
-        // }
     } else {
         eprintln!("Could not find verification link in email body.");
         // Optional: print snippet for debugging
