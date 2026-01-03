@@ -2,7 +2,8 @@ use rand::distr::Alphanumeric;
 use rand::{rng, Rng};
 
 /// Formats a string and replaces `R$n` with a random string with the length of `n`.
-pub fn format_random(input: &str) -> String {
+pub fn format_random<T: Into<String>>(input: T) -> String {
+	let input = input.into();
 	let mut result = String::with_capacity(input.len() * 2); // rough upper bound
 	let mut chars = input.chars().peekable();
 	let mut rng = rng();

@@ -31,13 +31,15 @@ async fn respond_with_status(sc: StatusCode, b: Value) -> impl IntoResponse {
 /// If an error happens, an internal server error is returned with an empty body.
 /// V2 will later on add data so you can show the user what happened.
 // #[deprecated(note = "replaced by /v2/generate/miniblox")]
-#[allow(dead_code)]
-async fn generate_miniblox_v1() -> impl IntoResponse {
+async fn generate_miniblox_v1() -> (StatusCode, Json<Value>) {
+	let username = format_random(MB_FMT);
+	let cg_name = format_random(CG_FMT);
+	let password = generate_password(PASSWORD_GEN_CONFIG);
 	let data = create(
-		format_random(MB_FMT),
+		username,
 		CrazyGamesCreationOptions {
-			name: format_random(CG_FMT),
-			password: generate_password(PASSWORD_GEN_CONFIG),
+			name: cg_name,
+			password,
 		},
 	)
 	.await;
@@ -182,15 +184,15 @@ async fn main() {
 	init_logger();
 	let app = Router::new()
 		// old alias for supporting the REALLY legacy (pre-Rust rewrite) account generator
-		// .route("/generate", get(generate_miniblox_v1))
-		// .route("/v1/generate/miniblox", get(generate_miniblox_v1))
+		.route("/generate", get(generate_miniblox_v1))
+		.route("/v1/generate/miniblox", get(generate_miniblox_v1))
 		.route("/v1/generate/crazygames", get(generate_crazygames_v1))
 		.route("/v2/generate/crazygames", get(generate_crazygames_v2))
 		// .route("/v2/generate/miniblox", get(generate_miniblox_v2))
 		.route("/v3/generate/crazygames", get(generate_crazygames_v3))
 		// "meta" routes that don't do or modify anything
 		.route("/v1/test", head(test_v1))
-		.route("/v1/meta/configs", get(meta_v1))
+		// .route("/v1/meta/configs", get(meta_v1))
 		.route("/v1/meta", get(meta_v1))
 		.layer(CorsLayer::permissive());
 

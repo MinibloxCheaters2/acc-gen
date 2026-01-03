@@ -12,7 +12,6 @@ use reqwest::Client;
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
-use std::time::{Duration, SystemTime};
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
 use common::format_random::format_random;
@@ -103,21 +102,22 @@ fn get_headers<'a>() -> &'a HeaderMap {
 
 async fn get_user_tok(id_token: String, game_id: String, iframe_url: Option<String>)
 	-> user_token::ResponseData {
-	let headers = get_headers();
+	let headers = get_headers().clone();
 	let client = CLIENT.get_or_init(|| {
 		get_client_builder()
-			.default_headers(headers.clone())
+			.default_headers(headers)
 			.build()
 			.expect("Failed to build client for crazy games generator")
 	});
 
-	let j = &UserToken::build_query(user_token::Variables {
+	let variables = user_token::Variables {
 		game_id,
 		iframe_url
-	});
+	};
+	let j = UserToken::build_query(variables);
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", format!("Bearer {}", id_token))
-		.json(j)
+		.json(&j)
 		.send()
 		.await
 		.expect("Failed sending GraphQL request to get user token")
@@ -144,14 +144,15 @@ impl From<reqwest::Error> for GenerateError {
 }
 
 #[derive(Deserialize)]
-struct V1TokenResponse {
-	expires_in: String,
-	token_type: String,
-	refresh_token: String,
-	id_token: String,
-	user_id: String,
-	project_id: String
+pub struct V1TokenResponse {
+	pub expires_in: String,
+	pub token_type: String,
+	pub refresh_token: String,
+	pub id_token: String,
+	pub user_id: String,
+	pub project_id: String
 }
+
 #[derive(Serialize)]
 struct V1TokenRequest {
 	grant_type: String,
@@ -183,6 +184,12 @@ pub async fn get_id_token(tokens: &AccountTokens) -> String {
 	todo!("am lazy")
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AccountsLookupRequest {
+	id_token: String
+}
+
 pub async fn generate<U: Into<String>, P: Into<String>>(
 	uname: U,
 	p: P
@@ -196,7 +203,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	#[cfg(feature = "email_verification")]
 	let email = &format_random(EMAIL_FORMAT);
 	#[cfg(not(feature = "email_verification"))]
-	let email = &format_random(EMAIL_FORMAT);
+	let email = format_random(EMAIL_FORMAT);
 	let headers = get_headers();
 	// TODO: use temp mail API so we can do email verifications like before
 	let client = CLIENT.get_or_init(|| {
@@ -217,13 +224,15 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		.send()
 		.await?;
 
+	let j = AccountsSignUpRequest {
+		return_secure_token: true,
+		client_type: CLIENT_TYPE.into(),
+		email: email.clone(),
+		password: password.clone()
+	};
+
 	let res = client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:signUp"))
-		.json(&AccountsSignUpRequest {
-			return_secure_token: true,
-			client_type: CLIENT_TYPE.into(),
-			email: email.clone(),
-			password: password.clone()
-		})
+		.json(&j)
 		.send()
 		.await?;
 
@@ -233,43 +242,53 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 
 	let bearer_auth = format!("Bearer {}", res.id_token);
 
+	let v = AccountsLookupRequest {
+		id_token: res.id_token.clone(),
+	};
+
 	client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
-		.json(&HashMap::from([
-			("idToken", &res.id_token)
-		]))
+		.json(&v)
 		.send()
 		.await?;
 
+	let q = user_data::Variables {
+		input: ClusterInput {
+			device: "desktop".into()
+		}
+	};
+	let q = UserData::build_query(q);
+
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
-		.json(&UserData::build_query(user_data::Variables {
-			input: ClusterInput {
-				device: "desktop".into()
-			}
-		}))
+		.json(&q)
 		.send()
 		.await?;
 
+	let q = update_user_profile::Variables {
+		input: UpdateUserInput {
+			country_code: Some("US".into()),
+			birthday: None,
+			gender: None
+		}
+	};
+	let q = UpdateUserProfile::build_query(q);
+
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
-		.json(&UpdateUserProfile::build_query(update_user_profile::Variables {
-			input: UpdateUserInput {
-				country_code: Some("US".into()),
-				birthday: None,
-				gender: None
-			}
-		}))
+		.json(&q)
 		.send()
 		.await?;
 
+	let q = send_email_verification::Variables {
+		input: SendEmailVerificationInput {
+			redirect_url: "https://www.crazygames.com/?crazyOriginLogic=verifyEmail".into()
+		}
+	};
+	let q = SendEmailVerification::build_query(q);
 
 	client.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
-		.json(&SendEmailVerification::build_query(send_email_verification::Variables {
-			input: SendEmailVerificationInput {
-				redirect_url: "https://www.crazygames.com/?crazyOriginLogic=verifyEmail".into()
-			}
-		}))
+		.json(&q)
 		.send()
 		.await?;
 
@@ -286,7 +305,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		}
 	}
 
-	on_account_generated(username, email, password, &res.refresh_token);
+	on_account_generated(username, &email, password, &res.refresh_token);
 
 	Ok(Account {
 		email: email.clone(),

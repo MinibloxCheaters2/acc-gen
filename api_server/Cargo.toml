@@ -10,6 +10,6 @@ miniblox = { path = "../miniblox" }
 crazy_games = { path = "../crazy_games" }
 config = { workspace = true, features = ["miniblox", "crazy_games", "api_server"] }
 common = { workspace = true, features = ["password", "format_random", "logging"] }
-axum = "0.8"
+axum = { version = "0.8", features = ["macros"] }
 serde_json = "1"
-tower-http = { version = "0.6", features = ["cors", "trace"] }
+tower-http = { version = "0.6", features = ["cors"] }
