@@ -5,4 +5,4 @@ edition = "2024"
 
 [dependencies]
 conglomerate = { path = "../../proxy_scraper/conglomerate" }
-proxy-types = { path = "../../proxy_scraper/proxy_types" }
+proxy-types = { path = "../../proxy_scraper/proxy-types" }
