@@ -9,6 +9,8 @@ use config::miniblox::USERNAME_FORMAT as MB_FMT;
 use config::generator::INTERVAL;
 use cg_token_pool::TokenPool;
 use common::debugging::DEBUG;
+use std::sync::Arc;
+use tokio::sync::Semaphore;
 
 /// the color is grabbed from the color of the theme-color meta from the miniblox page
 const MINIBLOX_COLOR: (u8, u8, u8) = (96, 69, 160);
@@ -22,7 +24,7 @@ async fn run(tp: &TokenPool) {
 	}
 }
 
-#[tokio::main]
+#[tokio::main(flavor = "multi_thread")]
 async fn main() {
 	init_logger();
 	eprintln!(
@@ -38,9 +40,18 @@ async fn main() {
 	}
 	let mut int = interval(INTERVAL);
 	let tp = TokenPool::new();
+	let semaphore = Arc::new(Semaphore::new(10));
 	loop {
 		tokio::select! {
-			_ = int.tick() => { run(&tp).await; }
+			_ = int.tick() => {
+				let tp = tp.clone();
+				let sem = semaphore.clone();
+
+				tokio::spawn(async move {
+					let _permit = sem.acquire().await.unwrap();
+					run(&tp).await;
+				});
+			}
 			_ = ctrl_c() => break,
 		}
 	}

@@ -6,7 +6,7 @@ use crazy_games::{generate, get_user_token, GenerateError};
 use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
 use handlers::miniblox::on_acc_generated;
-use proxy_plus::random_proxy;
+use common::proxy::random_proxy;
 
 pub const MINIBLOX_GAME_ID: &str = "22556";
 pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";

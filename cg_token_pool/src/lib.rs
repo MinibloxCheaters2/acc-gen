@@ -18,17 +18,13 @@ pub struct TokenPool {
 	notify: Arc<Notify>,
 }
 
-type Uses = u8; // I think you don't need more than ~256 uses...
-
 struct ExpireInfo {
-	remaining_uses: Uses,
 	expires_at_time: SystemTime
 }
 
 struct TokenPoolInner {
 	tokens: Vec<(String, ExpireInfo)>, // (token, expire_info)
 	min_tokens: usize,
-	max_uses: Uses,
 }
 
 /// Makes a Crazy Games account and returns it
@@ -58,8 +54,7 @@ impl TokenPool {
 	pub fn new() -> Self {
 		let inner = Arc::new(Mutex::new(TokenPoolInner {
 			tokens: Vec::new(),
-			min_tokens: 3,
-			max_uses: 1,
+			min_tokens: 4,
 		}));
 
 		let notify = Arc::new(Notify::new());
@@ -97,7 +92,7 @@ impl TokenPool {
 		let semaphore = Arc::new(Semaphore::new(max_concurrent));
 		let mut join_set = JoinSet::new();
 
-		for _i in 0..needed {
+		for _ in 0..needed {
 			let permit = semaphore.clone().acquire_owned().await.unwrap();
 			join_set.spawn(async move {
 				let token = get_miniblox_token().await.expect("Failed to get miniblox token");
@@ -113,10 +108,8 @@ impl TokenPool {
 
 		{
 			let mut inner = self.inner.lock().await;
-			let max_uses = inner.max_uses;
 			for (new_token, expires_in) in results {
 				inner.tokens.push((new_token, ExpireInfo {
-					remaining_uses: max_uses,
 					expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
 				}));
 			}
@@ -127,26 +120,50 @@ impl TokenPool {
 
 	async fn maintenance_task(inner: Arc<Mutex<TokenPoolInner>>, notify: Arc<Notify>) {
 		loop {
-			let (min_tokens, max_uses) = {
-				let guard = inner.lock().await;
-				(guard.min_tokens, guard.max_uses)
-			};
-
-			{
+			let needed = {
 				let mut guard = inner.lock().await;
 
-				// Remove exhausted tokens
-				guard.tokens.retain(|(_, uses)| uses.remaining_uses > 0);
 
-				// Fill up to minimum
-				while guard.tokens.len() < min_tokens {
-					let user_token = get_miniblox_token().await.expect("Failed to get miniblox token");
-					let (new_token, expires_in) = user_token;
-					guard.tokens.push((new_token, ExpireInfo {
-						expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
-						remaining_uses: max_uses
-					}));
+				// Drop expired or exhausted tokens
+				let now = SystemTime::now();
+
+				guard.tokens.retain(|(_, info)| {
+					info.expires_at_time > now
+				});
+
+				guard.min_tokens.saturating_sub(guard.tokens.len())
+			};
+
+
+			// Generate missing tokens CONCURRENTLY
+			if needed > 0 {
+				let mut join_set = JoinSet::new();
+				for _ in 0..needed {
+					join_set.spawn(async { get_miniblox_token().await });
 				}
+
+
+				let mut new_tokens = Vec::with_capacity(needed);
+				while let Some(res) = join_set.join_next().await {
+					let (token, expires_in) = res
+						.expect("task panicked")
+						.expect("token gen failed");
+					new_tokens.push((token, expires_in));
+				}
+
+
+				let mut guard = inner.lock().await;
+				for (token, expires_in) in new_tokens {
+					guard.tokens.push((
+						token,
+						ExpireInfo {
+							expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
+						},
+					));
+				}
+
+
+				notify.notify_waiters();
 			}
 
 			tokio::select! {
@@ -161,24 +178,17 @@ impl TokenPool {
 			let mut inner = self.inner.lock().await;
 
 			if !inner.tokens.is_empty() {
-				// Sort by remaining uses descending → prefer fresher tokens
-				inner.tokens.sort_by(|a, b| b.1.remaining_uses.cmp(&a.1.remaining_uses));
+				inner.tokens.sort_by(|a, b| b.1.expires_at_time.cmp(&a.1.expires_at_time));
 
-				let token = inner.tokens[0].0.clone();
-				let mut remaining_uses = inner.tokens[0].1.remaining_uses;
-				remaining_uses -= 1;
+				let (token, _) = inner.tokens.remove(0);
 
-				// If we just used the last use → notify maintenance
-				if remaining_uses == 0 {
-					drop(inner); // release lock before notify
-					self.notify.notify_one();
-				}
+				drop(inner);
+				self.notify.notify_one();
 
 				return token;
 			}
 
-			// No tokens available → wait for maintenance to refill
-			drop(inner); // important: release lock before waiting
+			drop(inner);
 			self.notify.notified().await;
 		}
 	}
@@ -190,23 +200,20 @@ impl TokenPool {
 			return None;
 		}
 
-		inner.tokens.sort_by(|a, b| b.1.remaining_uses.cmp(&a.1.remaining_uses));
+		inner.tokens.sort_by(|a, b| b.1.expires_at_time.cmp(&a.1.expires_at_time));
 
 		let token = inner.tokens[0].0.clone();
-		let mut remaining_uses = inner.tokens[0].1.remaining_uses;
-		remaining_uses -= 1;
 
-		if remaining_uses == 0 {
-			drop(inner);
-			self.notify.notify_one();
-		}
+		drop(inner);
+		self.notify.notify_one();
 
 		Some(token)
 	}
 
 	pub async fn available_count(&self) -> usize {
 		let inner = self.inner.lock().await;
-		inner.tokens.iter().filter(|(_, uses)| uses.remaining_uses > 0).count()
+		let now = SystemTime::now();
+		inner.tokens.iter().filter(|(_, uses)| uses.expires_at_time > now).count()
 	}
 }
 impl Default for TokenPool {

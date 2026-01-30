@@ -5,17 +5,16 @@ edition = "2024"
 include = ["queries"]
 
 [dependencies]
-graphql_client = "0.15"
+graphql_client = "0.16"
 reqwest.workspace = true
 serde.workspace = true
 mail = { path = "../mail", optional = true }
 regex = { version = "1.12", optional = true }
 chrono = { version = "0.4", optional = true }
 tokio = { workspace = true, optional = true }
-common = { workspace = true, features = ["reqwest_util", "format_random"] }
+common = { workspace = true, features = ["reqwest_util", "format_random", "proxy"] }
 config = { workspace = true, features = ["crazy_games"] }
 handlers = { path = "../handlers", features = ["crazy_games"] }
-#base64 = "0.22"
 
 [features]
 default = ["email_verification"]

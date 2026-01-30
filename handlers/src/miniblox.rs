@@ -114,14 +114,8 @@ localStorage.session_v1 = "{token}";
         .json(&j)
         .send().await;
 
-    match res {
-        Ok(r) => {
-            info!("j = {j}");
-            info!("Why not work: {} {}", r.status(), r.text().await.unwrap());
-        },
-        Err(e) => {
-            error!("Failed sending request to webhook: {e}");
-        }
+    if let Err(e) = res {
+        error!("Failed sending request to webhook: {e}");
     }
 }
 /**

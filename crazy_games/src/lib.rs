@@ -4,11 +4,12 @@ pub mod queries;
 #[cfg(feature = "email_verification")]
 mod email_verification;
 mod shared;
+mod proxy_client;
 
 use crate::headers::{get_firebase_headers};
 use common::header_builder::HeaderMapBuilder;
 use reqwest::header::HeaderMap;
-use reqwest::Client;
+use reqwest::{Client, Proxy, StatusCode, Url};
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
 use std::sync::OnceLock;
@@ -16,6 +17,8 @@ use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
 use common::format_random::format_random;
 use common::headers::get_browser_headers;
+use common::proxy::random_proxy;
+use common::reqwest_client::get_client_builder;
 use crate::queries::update_user_profile::{UpdateUserInput};
 use crate::queries::{send_email_verification, update_user_profile, user_data, user_token, SendEmailVerification, UpdateUserProfile, UserData, UserToken};
 use crate::queries::send_email_verification::SendEmailVerificationInput;
@@ -30,7 +33,7 @@ use mail::MailAPI;
 #[cfg(feature = "email_verification")]
 use crate::email_verification::do_verification;
 use handlers::crazy_games::on_account_generated;
-use common::reqwest_client::get_client_builder;
+use crate::proxy_client::proxy_client_builder;
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct AccountTokens {
@@ -57,7 +60,6 @@ impl Display for Account {
 }
 
 static HEADERS: OnceLock<HeaderMap> = OnceLock::new();
-static CLIENT: OnceLock<Client> = OnceLock::new();
 
 const GQL_ENDPOINT: &str = "https://userportal.crazygames.com/en_US/graph";
 
@@ -102,13 +104,7 @@ fn get_headers<'a>() -> &'a HeaderMap {
 
 async fn get_user_tok(id_token: String, game_id: String, iframe_url: Option<String>)
 	-> user_token::ResponseData {
-	let headers = get_headers().clone();
-	let client = CLIENT.get_or_init(|| {
-		get_client_builder()
-			.default_headers(headers)
-			.build()
-			.expect("Failed to build client for crazy games generator")
-	});
+	let client = get_cl_no_proxy().await;
 
 	let variables = user_token::Variables {
 		game_id,
@@ -137,6 +133,7 @@ pub async fn get_user_token(id_token: String, game_id: String, iframe_url: Optio
 #[derive(Debug)]
 pub enum GenerateError {
 	ReqwestError(reqwest::Error),
+	BadStatus(StatusCode)
 }
 
 impl From<reqwest::Error> for GenerateError {
@@ -161,22 +158,25 @@ struct V1TokenRequest {
 
 const REFRESH_TOKEN_GRANT_TYPE: &str = "refresh_token";
 
-pub async fn refresh_id_token(refresh_token: String) -> Result<V1TokenResponse, reqwest::Error> {
-	get_client_builder()
-		.default_headers(get_firebase_headers())
-		.build()
-		.unwrap().post(u("https://identitytoolkit.googleapis.com/v1/token"))
-		.header("Content-Type", "application/json")
-		.json(&V1TokenRequest {
-			grant_type: REFRESH_TOKEN_GRANT_TYPE.into(),
-			refresh_token
-		})
-		.send()
-		.await?
-		.json::<V1TokenResponse>()
-		.await
+pub async fn refresh_id_token(refresh_token: String) -> Result<V1TokenResponse, GenerateError> {
+	Ok(send_with_proxy_retry(async |cl| {
+		proxy_client_builder().await?
+			.default_headers(get_firebase_headers())
+			.build()
+			.unwrap()
+			.post(u("https://identitytoolkit.googleapis.com/v1/token"))
+			.header("Content-Type", "application/json")
+			.json(&V1TokenRequest {
+				grant_type: REFRESH_TOKEN_GRANT_TYPE.into(),
+				refresh_token: refresh_token.clone()
+			})
+			.send()
+			.await?
+			.json::<V1TokenResponse>()
+			.await
+	}, 4).await?)
 }
-
+#[allow(unused_variables)]
 pub async fn get_id_token(tokens: &AccountTokens) -> String {
 	// if SystemTime::now() + Duration::from_secs(token) {
 	//
@@ -188,6 +188,63 @@ pub async fn get_id_token(tokens: &AccountTokens) -> String {
 #[serde(rename_all = "camelCase")]
 struct AccountsLookupRequest {
 	id_token: String
+}
+
+async fn get_cl() -> Client {
+	let headers = get_headers();
+	proxy_client_builder().await.expect("Failed to get proxy client builder")
+		.default_headers(headers.clone())
+		.build()
+		.expect("Failed to build client for crazy games generator")
+}
+
+async fn get_cl_no_proxy() -> Client {
+	let headers = get_headers();
+	get_client_builder()
+		.default_headers(headers.clone())
+		.build()
+		.expect("Failed to build client for crazy games generator")
+}
+
+fn is_proxy_tunnel_error(err: &reqwest::Error) -> bool {
+	let msg = format!("{err:?}").to_lowercase();
+	msg.contains("establishing tunnel")
+		|| msg.contains("proxy")
+		|| msg.contains("connection closed")
+		|| msg.contains("unexpected eof")
+		|| msg.contains("connection reset by peer")
+		|| msg.contains("connection timed out")
+}
+
+async fn send_with_proxy_retry<F, Fut, T>(
+	mut f: F,
+	max_retries: usize,
+) -> Result<T, GenerateError>
+where
+	F: FnMut(Url) -> Fut,
+	Fut: Future<Output = Result<T, reqwest::Error>>,
+{
+	let mut last_err = None;
+
+	for attempt in 0..max_retries {
+		let px = random_proxy().await;
+		match f(px.into()).await {
+			Ok(v) => return Ok(v),
+			Err(e) if is_proxy_tunnel_error(&e) => {
+				eprintln!(
+					"proxy failed (attempt {}): {e:?} — rotating proxy",
+					attempt + 1
+				);
+				last_err = Some(e);
+				continue;
+			}
+			Err(e) => return Err(e.into()),
+		}
+	}
+
+	Err(GenerateError::ReqwestError(
+		last_err.expect("retry loop ended without error"),
+	))
 }
 
 pub async fn generate<U: Into<String>, P: Into<String>>(
@@ -204,16 +261,10 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	let email = &format_random(EMAIL_FORMAT);
 	#[cfg(not(feature = "email_verification"))]
 	let email = format_random(EMAIL_FORMAT);
-	let headers = get_headers();
-	// TODO: use temp mail API so we can do email verifications like before
-	let client = CLIENT.get_or_init(|| {
-		get_client_builder()
-			.default_headers(headers.clone())
-			.build()
-			.expect("Failed to build client for crazy games generator")
-	});
+	let client = get_cl().await;
+	let client_no_proxy = get_cl_no_proxy().await;
 
-	client
+	client_no_proxy
 		.post(u(
 			"https://identitytoolkit.googleapis.com/v1/accounts:createAuthUri",
 		))
@@ -231,13 +282,26 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		password: password.clone()
 	};
 
-	let res = client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:signUp"))
-		.json(&j)
-		.send()
-		.await?;
+	let res = send_with_proxy_retry(async |cl| {
+		eprintln!("Proxy: {cl}");
+		let cl = get_client_builder()
+			.default_headers(get_headers().clone())
+			.proxy(Proxy::all(cl).unwrap())
+			.build()
+			.unwrap();
+		cl.post(u("https://identitytoolkit.googleapis.com/v1/accounts:signUp"))
+			.json(&j)
+			.send()
+			.await
+	}, 4).await?;
 
-	let res = res
-		.json::<SignUpResponse>()
+	let stat = res.status();
+	if !stat.is_success() {
+		let text = res.text().await?;
+		eprintln!("err = {text}");
+		return Err(GenerateError::BadStatus(stat));
+	}
+	let res = res.json::<SignUpResponse>()
 		.await?;
 
 	let bearer_auth = format!("Bearer {}", res.id_token);
@@ -246,7 +310,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		id_token: res.id_token.clone(),
 	};
 
-	client.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
+	client_no_proxy.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
 		.json(&v)
 		.send()
 		.await?;
@@ -258,7 +322,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	};
 	let q = UserData::build_query(q);
 
-	client.post(GQL_ENDPOINT)
+	client_no_proxy.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
 		.json(&q)
 		.send()
@@ -273,7 +337,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	};
 	let q = UpdateUserProfile::build_query(q);
 
-	client.post(GQL_ENDPOINT)
+	client_no_proxy.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
 		.json(&q)
 		.send()
@@ -286,7 +350,7 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	};
 	let q = SendEmailVerification::build_query(q);
 
-	client.post(GQL_ENDPOINT)
+	client_no_proxy.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)
 		.json(&q)
 		.send()

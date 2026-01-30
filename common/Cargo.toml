@@ -4,12 +4,15 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter", "ansi"],  optional = true }
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter", "ansi"], optional = true }
+tracing = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }
 rand = { workspace = true, optional = true }
+proxy-plus = { path = "../proxy-plus", optional = true }
 
 [features]
 reqwest_util = ["reqwest"]
-logging = ["tracing-subscriber"]
+logging = ["tracing-subscriber", "tracing"]
 password = ["rand"]
 format_random = ["rand"]
+proxy = ["proxy-plus"]

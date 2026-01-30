@@ -4,5 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-conglomerate = { path = "../../proxy_scraper/conglomerate" }
-proxy-types = { path = "../../proxy_scraper/proxy-types" }
+pxscrape-conglomerate = { version = "*",  default-features = false }
+proxy-types = "*"
+
+[features]
+default = ["all_proxies"]
+all_proxies = ["sand", "urban", "browsec"]
+sand = ["pxscrape-conglomerate/pxscrape-sand"]
+urban = ["pxscrape-conglomerate/pxscrape-urban"]
+browsec = ["pxscrape-conglomerate/pxscrape-browsec"]

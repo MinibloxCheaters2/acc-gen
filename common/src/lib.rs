@@ -16,3 +16,5 @@ pub mod password;
 pub mod format_random;
 
 pub mod debugging;
+#[cfg(feature = "proxy")]
+pub mod proxy;
