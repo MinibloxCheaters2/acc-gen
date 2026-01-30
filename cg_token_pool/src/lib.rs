@@ -103,7 +103,12 @@ impl TokenPool {
 
 		let mut results = Vec::with_capacity(needed);
 		while let Some(res) = join_set.join_next().await {
-			results.push(res.expect("token generation task panicked"));
+			match res {
+				Ok(r) => results.push(r),
+				Err(e) => {
+					eprintln!("Token generation task failed: {e}");
+				}
+			}
 		}
 
 		{

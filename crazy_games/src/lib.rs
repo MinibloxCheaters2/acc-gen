@@ -283,7 +283,6 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	};
 
 	let res = send_with_proxy_retry(async |cl| {
-		eprintln!("Proxy: {cl}");
 		let cl = get_client_builder()
 			.default_headers(get_headers().clone())
 			.proxy(Proxy::all(cl).unwrap())
