@@ -1,21 +1,30 @@
-//! Miniblox Account Gen (API Server)
+//! # Miniblox Account Gen (API Server)
+//!
 //! An API server that users can self-host which will run on a port defined by the user.
 //! (which defaults to 8000)
 //! the /v{x} routes aren't grouped, each route is versioned on its own.
 
+use std::sync::Arc;
 use axum::routing::head;
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
+use axum::extract::State;
 use common::{format_random::format_random, logging::init_logger, password::generate_password};
 use config::{
 	api_server::PORT, crazy_games::PASSWORD_GEN_CONFIG, crazy_games::USERNAME_FORMAT as CG_FMT,
 	miniblox::USERNAME_FORMAT as MB_FMT,
 };
 use crazy_games::{Account, GenerateError, generate};
-use miniblox::{CrazyGamesCreationOptions, create};
+use miniblox::create_with_token;
 use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
-use tracing::info;
+use tracing::{error, info};
+use cg_token_pool::TokenPool;
+
+#[derive(Clone)]
+struct AppState {
+	token_pool: Arc<TokenPool>,
+}
 
 async fn respond(b: Value) -> impl IntoResponse {
 	respond_with_status(StatusCode::CREATED, b).await
@@ -31,27 +40,28 @@ async fn respond_with_status(sc: StatusCode, b: Value) -> impl IntoResponse {
 /// If an error happens, an internal server error is returned with an empty body.
 /// V2 will later on add data so you can show the user what happened.
 // #[deprecated(note = "replaced by /v2/generate/miniblox")]
-async fn generate_miniblox_v1() -> (StatusCode, Json<Value>) {
+async fn generate_miniblox_v1(State(state): State<AppState>) -> (StatusCode, Json<Value>) {
 	let username = format_random(MB_FMT);
-	let cg_name = format_random(CG_FMT);
-	let password = generate_password(PASSWORD_GEN_CONFIG);
-	let data = create(
+	// let cg_name = format_random(CG_FMT);
+	// let password = generate_password(PASSWORD_GEN_CONFIG);
+	let data = create_with_token(
 		username,
-		CrazyGamesCreationOptions {
-			name: cg_name,
-			password,
-		},
+		state.token_pool.get_token().await
 	)
 	.await;
 
-	if let Ok(acc) = data {
-		let body = json!({
-			"name": acc.name,
-			"session": acc.session
-		});
-		(StatusCode::CREATED, Json(body))
-	} else {
-		(StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})))
+	match data {
+		Ok(acc) => {
+			let body = json!({
+				"name": acc.name,
+				"session": acc.session
+			});
+			(StatusCode::CREATED, Json(body))
+		}
+		Err(e) => {
+			error!("Failed to generate account: {e:#?}");
+			(StatusCode::INTERNAL_SERVER_ERROR, Json(json!({})))
+		}
 	}
 }
 
@@ -182,6 +192,11 @@ async fn meta_v1() -> impl IntoResponse {
 #[tokio::main]
 async fn main() {
 	init_logger();
+
+	let state = AppState {
+		token_pool: Arc::new(TokenPool::new()),
+	};
+
 	let app = Router::new()
 		// old alias for supporting the REALLY legacy (pre-Rust rewrite) account generator
 		.route("/generate", get(generate_miniblox_v1))
@@ -194,11 +209,13 @@ async fn main() {
 		.route("/v1/test", head(test_v1))
 		// .route("/v1/meta/configs", get(meta_v1))
 		.route("/v1/meta", get(meta_v1))
-		.layer(CorsLayer::permissive());
+		.layer(CorsLayer::permissive())
+		.with_state(state);
 
 	info!("🚀 Listening on http://localhost:{PORT}");
 	let listener = TcpListener::bind(format!("0.0.0.0:{}", PORT))
 		.await
 		.unwrap();
+
 	axum::serve(listener, app).await.unwrap();
 }
