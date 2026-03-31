@@ -9,7 +9,7 @@ proxy-types = "*"
 
 [features]
 default = ["all_proxies"]
-all_proxies = ["sand", "urban", "browsec"]
+all_proxies = ["sand", "browsec"]
 sand = ["pxscrape-conglomerate/pxscrape-sand"]
 urban = ["pxscrape-conglomerate/pxscrape-urban"]
 browsec = ["pxscrape-conglomerate/pxscrape-browsec"]
