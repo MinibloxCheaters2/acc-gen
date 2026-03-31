@@ -19,9 +19,7 @@ use common::format_random::format_random;
 use common::headers::get_browser_headers;
 use common::proxy::random_proxy;
 use common::reqwest_client::get_client_builder;
-use crate::queries::update_user_profile::{UpdateUserInput};
-use crate::queries::{send_email_verification, update_user_profile, user_data, user_token, SendEmailVerification, UpdateUserProfile, UserData, UserToken};
-use crate::queries::send_email_verification::SendEmailVerificationInput;
+use crate::queries::{user_data, user_token, UserData, UserToken};
 use crate::queries::user_data::ClusterInput;
 use crate::constants::CLIENT_TYPE;
 use crate::shared::u;
@@ -160,7 +158,7 @@ const REFRESH_TOKEN_GRANT_TYPE: &str = "refresh_token";
 
 pub async fn refresh_id_token(refresh_token: String) -> Result<V1TokenResponse, GenerateError> {
 	Ok(send_with_proxy_retry(async |cl| {
-		proxy_client_builder().await?
+		proxy_client_builder(cl).await?
 			.default_headers(get_firebase_headers())
 			.build()
 			.unwrap()
@@ -190,14 +188,6 @@ struct AccountsLookupRequest {
 	id_token: String
 }
 
-async fn get_cl() -> Client {
-	let headers = get_headers();
-	proxy_client_builder().await.expect("Failed to get proxy client builder")
-		.default_headers(headers.clone())
-		.build()
-		.expect("Failed to build client for crazy games generator")
-}
-
 async fn get_cl_no_proxy() -> Client {
 	let headers = get_headers();
 	get_client_builder()
@@ -208,12 +198,14 @@ async fn get_cl_no_proxy() -> Client {
 
 fn is_proxy_tunnel_error(err: &reqwest::Error) -> bool {
 	let msg = format!("{err:?}").to_lowercase();
-	msg.contains("establishing tunnel")
+	msg.contains("tunnelunsuccessful")
 		|| msg.contains("proxy")
 		|| msg.contains("connection closed")
 		|| msg.contains("unexpected eof")
 		|| msg.contains("connection reset by peer")
 		|| msg.contains("connection timed out")
+		|| msg.contains("unexpectedeof")
+		|| msg.contains("connectionreset")
 }
 
 async fn send_with_proxy_retry<F, Fut, T>(
@@ -261,7 +253,6 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 	let email = &format_random(EMAIL_FORMAT);
 	#[cfg(not(feature = "email_verification"))]
 	let email = format_random(EMAIL_FORMAT);
-	let client = get_cl().await;
 	let client_no_proxy = get_cl_no_proxy().await;
 
 	client_no_proxy
@@ -309,10 +300,9 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		id_token: res.id_token.clone(),
 	};
 
-	client_no_proxy.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
+	tokio::spawn(client_no_proxy.post(u("https://identitytoolkit.googleapis.com/v1/accounts:lookup"))
 		.json(&v)
-		.send()
-		.await?;
+		.send());
 
 	let q = user_data::Variables {
 		input: ClusterInput {
@@ -320,34 +310,6 @@ pub async fn generate<U: Into<String>, P: Into<String>>(
 		}
 	};
 	let q = UserData::build_query(q);
-
-	client_no_proxy.post(GQL_ENDPOINT)
-		.header("Authorization", &bearer_auth)
-		.json(&q)
-		.send()
-		.await?;
-
-	let q = update_user_profile::Variables {
-		input: UpdateUserInput {
-			country_code: Some("US".into()),
-			birthday: None,
-			gender: None
-		}
-	};
-	let q = UpdateUserProfile::build_query(q);
-
-	client_no_proxy.post(GQL_ENDPOINT)
-		.header("Authorization", &bearer_auth)
-		.json(&q)
-		.send()
-		.await?;
-
-	let q = send_email_verification::Variables {
-		input: SendEmailVerificationInput {
-			redirect_url: "https://www.crazygames.com/?crazyOriginLogic=verifyEmail".into()
-		}
-	};
-	let q = SendEmailVerification::build_query(q);
 
 	client_no_proxy.post(GQL_ENDPOINT)
 		.header("Authorization", &bearer_auth)

@@ -54,7 +54,7 @@ impl TokenPool {
 	pub fn new() -> Self {
 		let inner = Arc::new(Mutex::new(TokenPoolInner {
 			tokens: Vec::new(),
-			min_tokens: 4,
+			min_tokens: 15,
 		}));
 
 		let notify = Arc::new(Notify::new());

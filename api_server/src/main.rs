@@ -20,6 +20,7 @@ use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
 use tracing::{error, info};
 use cg_token_pool::TokenPool;
+use config::api_server::REBROADCAST_TO_OLD_PORT;
 
 #[derive(Clone)]
 struct AppState {
@@ -189,6 +190,8 @@ async fn meta_v1() -> impl IntoResponse {
 	StatusCode::NO_CONTENT
 }
 
+// const OLD_PORT: u16 = 8000;
+
 #[tokio::main]
 async fn main() {
 	init_logger();
@@ -213,9 +216,10 @@ async fn main() {
 		.with_state(state);
 
 	info!("🚀 Listening on http://localhost:{PORT}");
+
 	let listener = TcpListener::bind(format!("0.0.0.0:{}", PORT))
 		.await
 		.unwrap();
 
-	axum::serve(listener, app).await.unwrap();
+	axum::serve(listener, app.clone()).await.unwrap();
 }
