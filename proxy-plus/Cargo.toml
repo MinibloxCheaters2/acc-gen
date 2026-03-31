@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-pxscrape-conglomerate = { version = "*",  default-features = false }
+pxscrape-conglomerate = { version = "0.2.2",  default-features = false }
 proxy-types = "*"
 
 [features]
