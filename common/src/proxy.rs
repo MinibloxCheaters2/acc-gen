@@ -14,9 +14,9 @@ pub async fn random_proxy() -> Proxy {
     // Atomically increment and get the previous value
     let index = PROXY_INDEX.fetch_add(1, Ordering::Relaxed);
 
-    if index >= (len - 2) {
-        PROXY_INDEX.store(0, Ordering::Relaxed);
+    if index >= (len - 1) {
+        PROXY_INDEX.store(0, Ordering::SeqCst);
     }
 
-    proxies[index].clone()
+    proxies[index % len].clone()
 }
