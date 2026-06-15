@@ -1,10 +1,11 @@
 use std::fmt::Display;
-use reqwest::{Client, IntoUrl};
+use reqwest::{Client, IntoUrl, Proxy, Url};
 use tracing::{error, info};
 use serde_json::json;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::Path;
+use common::proxy::random_proxy;
 
 pub fn log_to_console<N: Display, T: Display>(name: N, token: T) {
     info!("{token} ({name}) generated.");
@@ -118,6 +119,21 @@ localStorage.session_v1 = "{token}";
         error!("Failed sending request to webhook: {e}");
     }
 }
+
+async fn send_friend_request(to: &str, token: String) -> reqwest::Result<()> {
+    let pxt: proxy_types::Proxy = random_proxy().await;
+    let u: Url = pxt.into();
+    let px = Proxy::all(u)?;
+    Client::builder()
+        .proxy(px)
+        .build()?.post("https://session.coolmathblox.ca/friends/add")
+        .header("Content-Type", "application/json")
+        .header("Authorization", token)
+        .json(&json!({
+            "target": to
+        })).send().await.map(|_| ())
+}
+
 /**
  * this gets called when a miniblox session token is generated.
  * you can do anything you want with it, some things you might do are:
@@ -143,4 +159,5 @@ pub async fn on_acc_generated<T: Into<String>, N: Into<String>>(token: T, name: 
     if let Some(url) = webhook_url {
         send_to_webhook(&token, &name, url).await;
     }
+    // send_friend_request(...).await;
 }

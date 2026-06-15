@@ -6,7 +6,7 @@
 pub mod miniblox {
 	/// Format for usernames, it's a string
 	/// where R$n gets replaced with a random string with `n` length.
-	pub const USERNAME_FORMAT: &str = "NlGGER_GEN.R$4";
+	pub const USERNAME_FORMAT: &str = "VectorAltR$3";
 }
 
 #[cfg(feature = "crazy_games")]

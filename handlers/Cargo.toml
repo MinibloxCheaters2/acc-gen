@@ -7,6 +7,8 @@ edition = "2024"
 tracing.workspace = true
 serde_json = { version = "1", optional = true }
 reqwest.workspace = true
+common = { workspace = true, features = ["proxy"] }
+proxy-types = { version = "*", features = ["into_url"] }
 
 [features]
 miniblox = ["serde_json"]
