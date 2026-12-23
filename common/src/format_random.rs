@@ -1,5 +1,5 @@
 use rand::distr::Alphanumeric;
-use rand::{rng, Rng};
+use rand::{rng, RngExt};
 
 /// Formats a string and replaces `R$n` with a random string with the length of `n`.
 pub fn format_random<T: Into<String>>(input: T) -> String {

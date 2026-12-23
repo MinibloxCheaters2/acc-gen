@@ -1,5 +1,4 @@
-use rand::{seq::SliceRandom, Rng};
-use rand::seq::IteratorRandom;
+use rand::{seq::{IteratorRandom, SliceRandom}, RngExt};
 
 /// Character sets
 const LOWERCASE: &str = "abcdefghijklmnopqrstuvwxyz";
