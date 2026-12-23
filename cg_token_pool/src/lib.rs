@@ -1,13 +1,13 @@
 // all CatGPT code other than the generation part, which is specific to CrazyGames.
-use std::sync::Arc;
-use tokio::sync::{Mutex, Notify, Semaphore};
-use tokio::time::sleep;
-use std::time::{Duration, SystemTime};
-use tokio::task::JoinSet;
 use common::format_random::format_random;
 use common::password::generate_password;
-use crazy_games::{generate, get_user_token, Account, GenerateError};
 use config::crazy_games::{PASSWORD_GEN_CONFIG, USERNAME_FORMAT};
+use crazy_games::{Account, GenerateError, generate, get_user_token};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
+use tokio::sync::{Mutex, Notify, Semaphore};
+use tokio::task::JoinSet;
+use tokio::time::sleep;
 
 pub const MINIBLOX_GAME_ID: &str = "22556";
 pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
@@ -19,7 +19,7 @@ pub struct TokenPool {
 }
 
 struct ExpireInfo {
-	expires_at_time: SystemTime
+	expires_at_time: SystemTime,
 }
 
 struct TokenPoolInner {
@@ -31,8 +31,9 @@ struct TokenPoolInner {
 async fn make_crazy_games_account() -> Result<Account, GenerateError> {
 	generate(
 		format_random(USERNAME_FORMAT),
-		generate_password(PASSWORD_GEN_CONFIG)
-	).await
+		generate_password(PASSWORD_GEN_CONFIG),
+	)
+	.await
 }
 
 /// Makes a CrazyGames token and gets a user token specifically for Miniblox.
@@ -46,8 +47,9 @@ async fn get_miniblox_token_a(acc: &Account) -> (String, u64) {
 	get_user_token(
 		acc.tokens.id_token.clone(),
 		MINIBLOX_GAME_ID.into(),
-		Some(MINIBLOX_IFRAME_URL.into())
-	).await
+		Some(MINIBLOX_IFRAME_URL.into()),
+	)
+	.await
 }
 
 impl TokenPool {
@@ -95,7 +97,9 @@ impl TokenPool {
 		for _ in 0..needed {
 			let permit = semaphore.clone().acquire_owned().await.unwrap();
 			join_set.spawn(async move {
-				let token = get_miniblox_token().await.expect("Failed to get miniblox token");
+				let token = get_miniblox_token()
+					.await
+					.expect("Failed to get miniblox token");
 				drop(permit); // Release semaphore as soon as task finishes
 				token
 			});
@@ -114,9 +118,12 @@ impl TokenPool {
 		{
 			let mut inner = self.inner.lock().await;
 			for (new_token, expires_in) in results {
-				inner.tokens.push((new_token, ExpireInfo {
-					expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
-				}));
+				inner.tokens.push((
+					new_token,
+					ExpireInfo {
+						expires_at_time: SystemTime::now() + Duration::from_secs(expires_in),
+					},
+				));
 			}
 		}
 
@@ -128,17 +135,13 @@ impl TokenPool {
 			let needed = {
 				let mut guard = inner.lock().await;
 
-
 				// Drop expired or exhausted tokens
 				let now = SystemTime::now();
 
-				guard.tokens.retain(|(_, info)| {
-					info.expires_at_time > now
-				});
+				guard.tokens.retain(|(_, info)| info.expires_at_time > now);
 
 				guard.min_tokens.saturating_sub(guard.tokens.len())
 			};
-
 
 			// Generate missing tokens CONCURRENTLY
 			if needed > 0 {
@@ -147,15 +150,12 @@ impl TokenPool {
 					join_set.spawn(async { get_miniblox_token().await });
 				}
 
-
 				let mut new_tokens = Vec::with_capacity(needed);
 				while let Some(res) = join_set.join_next().await {
-					let (token, expires_in) = res
-						.expect("task panicked")
-						.expect("token gen failed");
+					let (token, expires_in) =
+						res.expect("task panicked").expect("token gen failed");
 					new_tokens.push((token, expires_in));
 				}
-
 
 				let mut guard = inner.lock().await;
 				for (token, expires_in) in new_tokens {
@@ -166,7 +166,6 @@ impl TokenPool {
 						},
 					));
 				}
-
 
 				notify.notify_waiters();
 			}
@@ -183,7 +182,9 @@ impl TokenPool {
 			let mut inner = self.inner.lock().await;
 
 			if !inner.tokens.is_empty() {
-				inner.tokens.sort_by(|a, b| b.1.expires_at_time.cmp(&a.1.expires_at_time));
+				inner
+					.tokens
+					.sort_by(|a, b| b.1.expires_at_time.cmp(&a.1.expires_at_time));
 
 				let (token, _) = inner.tokens.remove(0);
 
@@ -205,7 +206,9 @@ impl TokenPool {
 			return None;
 		}
 
-		inner.tokens.sort_by(|a, b| b.1.expires_at_time.cmp(&a.1.expires_at_time));
+		inner
+			.tokens
+			.sort_by(|a, b| b.1.expires_at_time.cmp(&a.1.expires_at_time));
 
 		let token = inner.tokens[0].0.clone();
 
@@ -218,9 +221,15 @@ impl TokenPool {
 	pub async fn available_count(&self) -> usize {
 		let inner = self.inner.lock().await;
 		let now = SystemTime::now();
-		inner.tokens.iter().filter(|(_, uses)| uses.expires_at_time > now).count()
+		inner
+			.tokens
+			.iter()
+			.filter(|(_, uses)| uses.expires_at_time > now)
+			.count()
 	}
 }
 impl Default for TokenPool {
-	fn default() -> Self { Self::new() }
+	fn default() -> Self {
+		Self::new()
+	}
 }

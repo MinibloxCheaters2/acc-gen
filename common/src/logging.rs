@@ -10,6 +10,5 @@ pub fn init_logger() {
 		// completes the builder.
 		.finish();
 
-	tracing::subscriber::set_global_default(subscriber)
-		.expect("setting default subscriber failed");
+	tracing::subscriber::set_global_default(subscriber).expect("setting default subscriber failed");
 }

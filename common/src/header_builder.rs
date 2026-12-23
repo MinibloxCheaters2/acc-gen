@@ -6,7 +6,9 @@ pub struct HeaderMapBuilder {
 }
 
 impl From<HeaderMapBuilder> for HeaderMap {
-	fn from(value: HeaderMapBuilder) -> Self { value.headers }
+	fn from(value: HeaderMapBuilder) -> Self {
+		value.headers
+	}
 }
 
 impl HeaderMapBuilder {
@@ -50,5 +52,7 @@ impl HeaderMapBuilder {
 	}
 }
 impl Default for HeaderMapBuilder {
-	fn default() -> Self { Self::new() }
+	fn default() -> Self {
+		Self::new()
+	}
 }

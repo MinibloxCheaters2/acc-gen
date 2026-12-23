@@ -4,10 +4,10 @@
 pub mod header_builder;
 #[cfg(feature = "reqwest_util")]
 pub mod headers;
-#[cfg(feature = "reqwest_util")]
-pub mod reqwest_client;
 #[cfg(feature = "logging")]
 pub mod logging;
+#[cfg(feature = "reqwest_util")]
+pub mod reqwest_client;
 
 #[cfg(feature = "password")]
 pub mod password;

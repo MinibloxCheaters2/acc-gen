@@ -23,7 +23,7 @@ pub mod crazy_games {
 		// otherwise the password generation function will panic / crash
 		// (crazy games requires it so that's why we do it lol)
 		length: 12,
-		include_symbols: true
+		include_symbols: true,
 	};
 
 	/// The format of the fake email we give to CrazyGames.

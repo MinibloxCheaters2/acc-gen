@@ -1,5 +1,5 @@
 use rand::distr::Alphanumeric;
-use rand::{rng, RngExt};
+use rand::{RngExt, rng};
 
 /// Formats a string and replaces `R$n` with a random string with the length of `n`.
 pub fn format_random<T: Into<String>>(input: T) -> String {
@@ -23,7 +23,9 @@ pub fn format_random<T: Into<String>>(input: T) -> String {
 					has_digits = true;
 					len = len * 10 + digit as usize;
 					// Optional: protect against insane values
-					if len > 4096 { len = 4096; }
+					if len > 4096 {
+						len = 4096;
+					}
 				} else {
 					break;
 				}

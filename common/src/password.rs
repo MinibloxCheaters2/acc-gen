@@ -1,10 +1,13 @@
-use rand::{seq::{IteratorRandom, SliceRandom}, RngExt};
+use rand::{
+	RngExt,
+	seq::{IteratorRandom, SliceRandom},
+};
 
 /// Character sets
 const LOWERCASE: &str = "abcdefghijklmnopqrstuvwxyz";
 const UPPERCASE: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const NUMBERS:   &str = "0123456789";
-const SYMBOLS:   &str = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+const NUMBERS: &str = "0123456789";
+const SYMBOLS: &str = "!@#$%^&*()_+-=[]{}|;:,.<>?";
 
 /// Configuration for password generation
 #[derive(Debug, Clone, Copy)]
@@ -34,7 +37,6 @@ impl Default for PasswordConfig {
 pub fn generate_password(config: impl Into<Option<PasswordConfig>>) -> String {
 	let config = config.into().unwrap_or_default();
 
-
 	if config.length < 6 {
 		panic!("Password length must be at least 6 characters");
 	}
@@ -63,7 +65,8 @@ pub fn generate_password(config: impl Into<Option<PasswordConfig>>) -> String {
 	let letter_pos = if number_pos == 0 {
 		rng.random_range(1..config.length)
 	} else {
-		rng.random_range(0..config.length).min(number_pos.saturating_sub(1))
+		rng.random_range(0..config.length)
+			.min(number_pos.saturating_sub(1))
 	};
 
 	let letter = if rng.random_bool(0.5) {
@@ -83,7 +86,10 @@ pub fn generate_password(config: impl Into<Option<PasswordConfig>>) -> String {
 		if i == number_pos || i == letter_pos {
 			continue;
 		}
-		password[i] = char_pool.chars().nth(rng.random_range(0..char_pool.len())).unwrap();
+		password[i] = char_pool
+			.chars()
+			.nth(rng.random_range(0..char_pool.len()))
+			.unwrap();
 	}
 
 	// 3. Final shuffle so required chars aren't predictable
@@ -110,6 +116,9 @@ pub struct PartialPasswordConfig {
 
 impl From<(usize, bool)> for PartialPasswordConfig {
 	fn from((length, include_symbols): (usize, bool)) -> Self {
-		Self { length: Some(length), include_symbols: Some(include_symbols) }
+		Self {
+			length: Some(length),
+			include_symbols: Some(include_symbols),
+		}
 	}
 }

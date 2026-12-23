@@ -1,12 +1,12 @@
 //! # Miniblox
 //! This handles generation / creation of Miniblox accounts.
 
-use reqwest::{Client, Proxy, StatusCode, Url};
-use crazy_games::{generate, get_user_token, GenerateError};
-use serde::{Deserialize, Serialize};
 use common::headers::get_browser_headers;
-use handlers::miniblox::on_acc_generated;
 use common::proxy::random_proxy;
+use crazy_games::{GenerateError, generate, get_user_token};
+use handlers::miniblox::on_acc_generated;
+use reqwest::{Client, Proxy, StatusCode, Url};
+use serde::{Deserialize, Serialize};
 
 pub const MINIBLOX_GAME_ID: &str = "22556";
 pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
@@ -22,7 +22,7 @@ pub struct Account {
 
 pub struct CrazyGamesCreationOptions {
 	pub name: String,
-	pub password: String
+	pub password: String,
 }
 
 #[derive(Serialize)]
@@ -34,28 +34,30 @@ struct SignupBody {
 	password: String,
 	invite_code: Option<String>,
 	nonce: String,
-	ctree: String
+	ctree: String,
 }
 
 #[derive(Deserialize)]
 struct R {
-	session: String
+	session: String,
 }
 
 #[derive(Debug)]
 pub enum CreateError {
 	Reqwest(reqwest::Error),
 	/// (status code, request body)
-	Server((StatusCode, String))
+	Server((StatusCode, String)),
 }
 
 impl From<reqwest::Error> for CreateError {
-	fn from(e: reqwest::Error) -> Self { CreateError::Reqwest(e) }
+	fn from(e: reqwest::Error) -> Self {
+		CreateError::Reqwest(e)
+	}
 }
 
 pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 	name: N,
-	token: T
+	token: T,
 ) -> Result<Account, CreateError> {
 	let name = name.into();
 	let token = token.into();
@@ -67,7 +69,8 @@ pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 		.build()
 		.expect("Failed to build client");
 
-	let res = cl.post("https://session.coolmathblox.ca/accounts/signup")
+	let res = cl
+		.post("https://session.coolmathblox.ca/accounts/signup")
 		.headers(get_browser_headers())
 		.json(&SignupBody {
 			username: name.clone(),
@@ -76,21 +79,21 @@ pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 			password: DEFAULT_CRAZY_GAMES_PASSWORD.into(),
 			ctree: "0.7".into(),
 			invite_code: None,
-			nonce: "proof?".into()
+			nonce: "proof?".into(),
 		})
 		.send()
 		.await?;
 
 	// If the response is a success, it's JSON. Otherwise, it's text containing the error message.
 	if res.status().is_success() {
-		let json = res.json::<R>().await.expect("Failed to read signup response JSON");
+		let json = res
+			.json::<R>()
+			.await
+			.expect("Failed to read signup response JSON");
 		let session = json.session;
 		tokio::spawn(on_acc_generated(session.clone(), name.clone()));
 
-		Ok(Account {
-			name,
-			session,
-		})
+		Ok(Account { name, session })
 	} else {
 		Err(CreateError::Server((res.status(), res.text().await?)))
 	}
@@ -99,26 +102,31 @@ pub async fn create_with_token<N: Into<String>, T: Into<String>>(
 #[derive(Debug)]
 pub enum ExtendedCreateError {
 	Normal(CreateError),
-	CrazyGamesGenerateFail(GenerateError)
+	CrazyGamesGenerateFail(GenerateError),
 }
 
 impl From<CreateError> for ExtendedCreateError {
-	fn from(value: CreateError) -> Self { ExtendedCreateError::Normal(value) }
+	fn from(value: CreateError) -> Self {
+		ExtendedCreateError::Normal(value)
+	}
 }
 impl From<GenerateError> for ExtendedCreateError {
-	fn from(value: GenerateError) -> Self { ExtendedCreateError::CrazyGamesGenerateFail(value) }
+	fn from(value: GenerateError) -> Self {
+		ExtendedCreateError::CrazyGamesGenerateFail(value)
+	}
 }
 
 pub async fn create(
 	name: String,
-	options: CrazyGamesCreationOptions
+	options: CrazyGamesCreationOptions,
 ) -> Result<Account, ExtendedCreateError> {
 	let opt = &options;
 	let acc = &generate(opt.name.clone(), opt.password.clone()).await?;
 	let token = get_user_token(
 		acc.tokens.id_token.clone(),
 		MINIBLOX_GAME_ID.into(),
-		Some(MINIBLOX_IFRAME_URL.into())
-	).await;
+		Some(MINIBLOX_IFRAME_URL.into()),
+	)
+	.await;
 	create_with_token(name, token.0).await.map_err(Into::into)
 }

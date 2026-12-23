@@ -4,11 +4,12 @@
 //! (which defaults to 8000)
 //! the /v{x} routes aren't grouped, each route is versioned on its own.
 
-use std::sync::Arc;
+use axum::extract::State;
 use axum::routing::head;
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::get};
-use axum::extract::State;
+use cg_token_pool::TokenPool;
 use common::{format_random::format_random, logging::init_logger, password::generate_password};
+use config::api_server::REBROADCAST_TO_OLD_PORT;
 use config::{
 	api_server::PORT, crazy_games::PASSWORD_GEN_CONFIG, crazy_games::USERNAME_FORMAT as CG_FMT,
 	miniblox::USERNAME_FORMAT as MB_FMT,
@@ -16,11 +17,10 @@ use config::{
 use crazy_games::{Account, GenerateError, generate};
 use miniblox::create_with_token;
 use serde_json::{Value, json};
+use std::sync::Arc;
 use tokio::net::TcpListener;
 use tower_http::cors::CorsLayer;
 use tracing::{error, info};
-use cg_token_pool::TokenPool;
-use config::api_server::REBROADCAST_TO_OLD_PORT;
 
 #[derive(Clone)]
 struct AppState {
@@ -45,11 +45,7 @@ async fn generate_miniblox_v1(State(state): State<AppState>) -> (StatusCode, Jso
 	let username = format_random(MB_FMT);
 	// let cg_name = format_random(CG_FMT);
 	// let password = generate_password(PASSWORD_GEN_CONFIG);
-	let data = create_with_token(
-		username,
-		state.token_pool.get_token().await
-	)
-	.await;
+	let data = create_with_token(username, state.token_pool.get_token().await).await;
 
 	match data {
 		Ok(acc) => {
@@ -163,7 +159,8 @@ async fn generate_crazygames_v3() -> impl IntoResponse {
 			respond(json!({
 				"status": "error",
 				"error": format!("{e:#?}")
-			})).await
+			}))
+			.await
 		}
 	}
 }

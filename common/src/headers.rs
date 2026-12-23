@@ -1,6 +1,6 @@
-use std::sync::OnceLock;
-use reqwest::header::HeaderMap;
 use crate::header_builder::HeaderMapBuilder;
+use reqwest::header::HeaderMap;
+use std::sync::OnceLock;
 
 static SEC_HEADERS: OnceLock<HeaderMap> = OnceLock::new();
 static BROWSER_HEADERS: OnceLock<HeaderMap> = OnceLock::new();

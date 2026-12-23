@@ -1,72 +1,78 @@
-use regex::Regex;
-use reqwest::Client;
-use std::time::Duration;
-use serde::Serialize;
-use tokio::time::sleep;
-use mail::{Mailbox, MiniMessage};
 use crate::headers::get_firebase_headers;
 use crate::shared::u;
+use mail::{Mailbox, MiniMessage};
+use regex::Regex;
+use reqwest::Client;
+use serde::Serialize;
+use std::time::Duration;
+use tokio::time::sleep;
 
 pub fn is_verification_email(msg: &MiniMessage) -> bool {
-    msg.from == "CrazyGames <no-reply@email.crazygames.com>"
-        && msg.subject == "Verify your email"
+	msg.from == "CrazyGames <no-reply@email.crazygames.com>" && msg.subject == "Verify your email"
 }
 
-pub async fn wait_for_verification_email(mailbox: &Mailbox, poll_interval_ms: u64) -> Result<MiniMessage, Box<dyn std::error::Error>> {
-    loop {
-        let messages = mailbox.get_messages().await?;
-        if !messages.is_empty()
-            && let Some(x) = messages
-            .iter()
-            .find(|m| is_verification_email(m)) {
-            return Ok(x.clone());
-        }
-        println!("Waiting for verification email... (checking every {}ms)", poll_interval_ms);
-        sleep(Duration::from_millis(poll_interval_ms)).await;
-    }
+pub async fn wait_for_verification_email(
+	mailbox: &Mailbox,
+	poll_interval_ms: u64,
+) -> Result<MiniMessage, Box<dyn std::error::Error>> {
+	loop {
+		let messages = mailbox.get_messages().await?;
+		if !messages.is_empty()
+			&& let Some(x) = messages.iter().find(|m| is_verification_email(m))
+		{
+			return Ok(x.clone());
+		}
+		println!(
+			"Waiting for verification email... (checking every {}ms)",
+			poll_interval_ms
+		);
+		sleep(Duration::from_millis(poll_interval_ms)).await;
+	}
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OobCode {
-    oob_code: String,
+	oob_code: String,
 }
 
 pub async fn do_verification(mailbox: Mailbox) -> Result<(), Box<dyn std::error::Error>> {
-    let client = Client::builder()
-        .default_headers(get_firebase_headers())
-        .build()?;
+	let client = Client::builder()
+		.default_headers(get_firebase_headers())
+		.build()?;
 
-    eprintln!("Waiting for CrazyGames verification email...");
-    let verification_msg = wait_for_verification_email(&mailbox, 2000).await?;
+	eprintln!("Waiting for CrazyGames verification email...");
+	let verification_msg = wait_for_verification_email(&mailbox, 2000).await?;
 
-    eprintln!("Verification email found! Fetching full content...");
-    let full = verification_msg.fetch(&client).await?;
+	eprintln!("Verification email found! Fetching full content...");
+	let full = verification_msg.fetch(&client).await?;
 
-    let re = Regex::new(include_str!("./regex.txt"))?;
+	let re = Regex::new(include_str!("./regex.txt"))?;
 
-    let html = &full.body_html;
-    if let Some(captures) = re.captures(html) {
-        let oob_code = &captures[1];
-        // let link_id = &captures[2]; // not needed
+	let html = &full.body_html;
+	if let Some(captures) = re.captures(html) {
+		let oob_code = &captures[1];
+		// let link_id = &captures[2]; // not needed
 
-        eprintln!("Found oobCode, verifying email with Firebase...");
+		eprintln!("Found oobCode, verifying email with Firebase...");
 
-        let body = OobCode {
-            oob_code: oob_code.to_string(),
-        };
+		let body = OobCode {
+			oob_code: oob_code.to_string(),
+		};
 
-        client
-            .post(u("https://identitytoolkit.googleapis.com/v1/accounts:update"))
-            .headers(get_firebase_headers())
-            .json(&body)
-            .send()
-            .await?;
-    } else {
-        eprintln!("Could not find verification link in email body.");
-        // Optional: print snippet for debugging
-        eprintln!("Body preview: {}", &html[..html.len().min(500)]);
-    }
+		client
+			.post(u(
+				"https://identitytoolkit.googleapis.com/v1/accounts:update",
+			))
+			.headers(get_firebase_headers())
+			.json(&body)
+			.send()
+			.await?;
+	} else {
+		eprintln!("Could not find verification link in email body.");
+		// Optional: print snippet for debugging
+		eprintln!("Body preview: {}", &html[..html.len().min(500)]);
+	}
 
-    Ok(())
+	Ok(())
 }
