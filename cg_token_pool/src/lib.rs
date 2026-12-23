@@ -1,13 +1,16 @@
 // all CatGPT code other than the generation part, which is specific to CrazyGames.
-use common::format_random::format_random;
-use common::password::generate_password;
+use common::{format_random::format_random, password::generate_password};
 use config::crazy_games::{PASSWORD_GEN_CONFIG, USERNAME_FORMAT};
 use crazy_games::{Account, GenerateError, generate, get_user_token};
-use std::sync::Arc;
-use std::time::{Duration, SystemTime};
-use tokio::sync::{Mutex, Notify, Semaphore};
-use tokio::task::JoinSet;
-use tokio::time::sleep;
+use std::{
+	sync::Arc,
+	time::{Duration, SystemTime},
+};
+use tokio::{
+	sync::{Mutex, Notify, Semaphore},
+	task::JoinSet,
+	time::sleep,
+};
 
 pub const MINIBLOX_GAME_ID: &str = "22556";
 pub const MINIBLOX_IFRAME_URL: &str = "https://miniblox.online";
