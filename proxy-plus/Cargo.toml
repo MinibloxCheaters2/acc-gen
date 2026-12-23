@@ -4,12 +4,17 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-pxscrape-conglomerate = { version = "0.2.2",  default-features = false }
+pxscrape-conglomerate = { version = "0.3", default-features = false }
 proxy-types = "*"
 
 [features]
 default = ["all_proxies"]
-all_proxies = ["sand"]
+all_proxies = ["sand", "urban", "browsec", "aivpn", "1clickvpn", "xvpn", "uvpn", "torchvpn"]
 sand = ["pxscrape-conglomerate/pxscrape-sand"]
 urban = ["pxscrape-conglomerate/pxscrape-urban"]
 browsec = ["pxscrape-conglomerate/pxscrape-browsec"]
+aivpn = ["pxscrape-conglomerate/pxscrape-aivpn"]
+xvpn = ["pxscrape-conglomerate/pxscrape-xvpn"]
+uvpn = ["pxscrape-conglomerate/pxscrape-uvpn"]
+torchvpn = ["pxscrape-conglomerate/pxscrape-torchvpn"]
+1clickvpn = ["pxscrape-conglomerate/pxscrape-1clickvpn"]

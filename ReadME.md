@@ -1,4 +1,4 @@
-# Miniblox-acc-gen
+# acc-gen
 
 Now rewritten in Rust because the 500 other issues caused by me not writing good code,
 and if I did rewrite it in TS, I'd probably copy 50% of the current account gen into this one.
